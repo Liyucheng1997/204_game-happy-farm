@@ -30,9 +30,9 @@ npm run dist:linux      # 输出 release/linux-unpacked/ (需在 Linux 上构建
 名称与描述在游戏里已有中英文文案(`src/game/data.js` 的 `ACHIEVEMENTS`),可直接复制到后台做本地化。
 
 ## 3. Steam 云存档
-存档文件:`%APPDATA%\HappyFarmTogether\savegame.json`(macOS: `~/Library/Application Support/HappyFarmTogether/`,Linux: `~/.config/HappyFarmTogether/`)。
+存档文件:`%APPDATA%\HappyFarmLife\savegame.json`(macOS: `~/Library/Application Support/HappyFarmLife/`,Linux: `~/.config/HappyFarmLife/`)。
 在 Steamworks → 应用管理 → Steam 云 → **Auto-Cloud** 中添加:
-- Root: `WinAppDataRoaming`(Windows),Subdirectory: `HappyFarmTogether`,Pattern: `savegame.json`
+- Root: `WinAppDataRoaming`(Windows),Subdirectory: `HappyFarmLife`,Pattern: `savegame.json`
 - 同样为 macOS(`MacAppSupport`)与 Linux(`LinuxXdgConfigHome`)各加一条。
 
 ## 4. 商店页素材(需要你准备/确认)
@@ -44,7 +44,7 @@ npm run dist:linux      # 输出 release/linux-unpacked/ (需在 Linux 上构建
 | 竖版胶囊 | 748×896 | |
 | 库存英雄图 | 3840×1240 | 库中背景,不含 Logo |
 | 库存 Logo | 1280×720 透明 PNG | |
-| 截图 | ≥1920×1080,至少 5 张 | 游戏内 `F12` 可直接截图(保存到「图片/HappyFarmTogether」) |
+| 截图 | ≥1920×1080,至少 5 张 | 游戏内 `F12` 可直接截图(保存到「图片/HappyFarmLife」) |
 | 预告片 | 可选 | 用 OBS 录制 |
 
 `docs/` 目录里已生成了部分参考截图,可作为起点。商店页文案(简介、标签)建议标签:`Farming Sim`、`Cute`、`Relaxing`、`Building`、`Casual`、`Singleplayer`、`3D`。
@@ -56,7 +56,7 @@ npm run dist:linux      # 输出 release/linux-unpacked/ (需在 Linux 上构建
    ```bash
    steamcmd +login <你的账号> +run_app_build "F:\...\steam\app_build.vdf" +quit
    ```
-4. 在后台 **安装 → 启动选项** 里把可执行文件设为 `HappyFarmTogether.exe`,平台 Windows。
+4. 在后台 **安装 → 启动选项** 里把可执行文件设为 `HappyFarmLife.exe`,平台 Windows。
 5. 在“构建”里把构建设为 `default` 分支,先用 beta 分支自测。
 
 ## 6. 发布前检查清单

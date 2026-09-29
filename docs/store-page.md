@@ -10,7 +10,7 @@ Farming Sim · Cute · Relaxing · Casual · Building · Life Sim · Singleplaye
 ## 关于这款游戏(详细介绍)
 
 ### 中文
-**《开心农场 · Happy Farm Together》** 是一款轻松治愈的 3D 农场模拟游戏。从一间小屋和一小块土地开始,把荒野变成属于你的梦想庄园。
+**《开心农场 · Happy Farm Life》** 是一款轻松治愈的 3D 农场模拟游戏。从一间小屋和一小块土地开始,把荒野变成属于你的梦想庄园。
 
 **🌱 种植一切**
 16 种作物、8 种花卉、12 种树木。翻土、播种、浇水、施肥、收获——每种植物都有多个生长阶段;果树会周期性结果,樱花树会飘落花瓣,金色丰收带来三倍惊喜。
@@ -37,7 +37,7 @@ Farming Sim · Cute · Relaxing · Casual · Building · Life Sim · Singleplaye
 游戏中的每一个 3D 模型、纹理、特效与音乐音效,均由程序实时生成。
 
 ### English
-**Happy Farm Together** is a relaxing, colorful 3D farming sim. Start with a tiny cottage and a patch of land, and turn the wilderness into your dream homestead.
+**Happy Farm Life** is a relaxing, colorful 3D farming sim. Start with a tiny cottage and a patch of land, and turn the wilderness into your dream homestead.
 
 - **Grow everything** – 16 crops, 8 flowers and 12 trees, each with multiple growth stages. Orchards bear fruit, sakura trees shed petals, golden harvests pay triple.
 - **Raise animals** – chickens, ducks, rabbits, sheep, pigs, cows, goats, alpacas, plus a dog and cat who follow you around.

@@ -1,7 +1,7 @@
 {
-  "name": "happy-farm-together",
+  "name": "happy-farm-life",
   "version": "2.0.0",
-  "description": "开心农场 Happy Farm Together - 程序化 3D 农场模拟游戏 (Three.js + Electron + Steam)",
+  "description": "开心农场 Happy Farm Life - 程序化 3D 农场模拟游戏 (Three.js + Electron + Steam)",
   "main": "electron/main.cjs",
   "private": true,
   "scripts": {
@@ -25,8 +25,8 @@
   "author": "Liyucheng1997",
   "license": "UNLICENSED",
   "build": {
-    "appId": "com.liyucheng.happyfarmtogether",
-    "productName": "HappyFarmTogether",
+    "appId": "com.liyucheng.happyfarmlife",
+    "productName": "HappyFarmLife",
     "copyright": "Copyright © Liyucheng1997",
     "directories": {
       "output": "release",

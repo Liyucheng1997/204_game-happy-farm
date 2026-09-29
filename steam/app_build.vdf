@@ -1,7 +1,7 @@
 "AppBuild"
 {
 	"AppID" "YOUR_APP_ID"
-	"Desc" "Happy Farm Together build"
+	"Desc" "Happy Farm Life build"
 	"BuildOutput" "..\steam\output\"
 	"ContentRoot" "..\release\win-unpacked\"
 	"SetLive" ""

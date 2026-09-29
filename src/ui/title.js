@@ -24,10 +24,14 @@ export class TitleUI {
     root.id = 'title';
     root.innerHTML = `
       <div class="corner"></div>
-      <div class="logo"><div class="l1"><span>开</span><span>心</span><span>农</span><span>场</span></div><div class="l2">HAPPY FARM TOGETHER</div></div>
+      <div class="logo"><div class="l1"><span>开</span><span>心</span><span>农</span><span>场</span></div><div class="l2">HAPPY FARM LIFE</div></div>
       <div class="menu"></div>
       <div class="title-foot">v1.0 · ${t('title.foot')}</div>`;
-    if (getLang() === 'en') root.querySelector('.l1').innerHTML = '<span>H</span><span>a</span><span>p</span><span>p</span><span>y</span> <span>F</span><span>a</span><span>r</span><span>m</span>';
+    if (getLang() === 'en') {
+      root.querySelector('.l1').innerHTML = '<span>H</span><span>a</span><span>p</span><span>p</span><span>y</span> <span>F</span><span>a</span><span>r</span><span>m</span>';
+      root.querySelector('.l2').textContent = 'A COZY 3D FARMING SIM';
+    }
+    root.querySelector('.title-foot').textContent = `v2.0 · ${t('title.foot')}`;
     const menu = root.querySelector('.menu');
     const add = (label, ic, cls, fn) => { const b = el('button', 'btn lg ' + cls, `${icon(ic)} ${label}`); b.addEventListener('click', () => { game.audio.resume(); game.audio.sfx('click'); fn(); }); menu.appendChild(b); return b; };
     if (d) {

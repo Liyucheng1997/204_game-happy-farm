@@ -25,7 +25,6 @@ export class FishManager {
     if (!P.spend(def.cost)) return { ok: false, reason: 'coins', need: def.cost };
     pond.fish.push({ uid: Date.now() * 100 + (_fid++ % 100), sp, age: 0 });
     P.bump('stock');
-    P.discover('fish', sp);
     this.ctx.fx.splash(pond._cx + rnd(-0.6, 0.6), 0, pond._cz + rnd(-0.6, 0.6), 8);
     this.ctx.audio?.sfx('splash');
     return { ok: true };

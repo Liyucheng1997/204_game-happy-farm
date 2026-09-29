@@ -6,7 +6,7 @@ const { app, BrowserWindow, protocol, ipcMain, Menu, shell, globalShortcut, dial
 const path = require('path');
 const fs = require('fs');
 
-app.setName('HappyFarmTogether');
+app.setName('HappyFarmLife');
 if (process.argv.includes('--smoke')) app.setPath('userData', require('path').join(require('os').tmpdir(), 'hf-smoke-userdata'));
 const ROOT = path.join(__dirname, '..');
 const isDev = !app.isPackaged;
@@ -75,7 +75,7 @@ ipcMain.on('app:quit', () => app.quit());
 ipcMain.on('app:fullscreen', () => { const w = BrowserWindow.getFocusedWindow(); if (w) w.setFullScreen(!w.isFullScreen()); });
 ipcMain.handle('shot:save', (e, dataUrl) => {
   try {
-    const dir = path.join(app.getPath('pictures'), 'HappyFarmTogether');
+    const dir = path.join(app.getPath('pictures'), 'HappyFarmLife');
     fs.mkdirSync(dir, { recursive: true });
     const name = `farm-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
     fs.writeFileSync(path.join(dir, name), Buffer.from(dataUrl.split(',')[1], 'base64'));
@@ -93,7 +93,7 @@ function createWindow() {
   try { cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8')); } catch (e) {}
   win = new BrowserWindow({
     width: cfg.width || 1600, height: cfg.height || 900, minWidth: 960, minHeight: 540,
-    fullscreen: !!cfg.fullscreen && !SMOKE, backgroundColor: '#9ec8e8', title: '开心农场 · Happy Farm Together',
+    fullscreen: !!cfg.fullscreen && !SMOKE, backgroundColor: '#9ec8e8', title: '开心农场 · Happy Farm Life',
     autoHideMenuBar: true, show: !SMOKE,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, sandbox: false },
   });
