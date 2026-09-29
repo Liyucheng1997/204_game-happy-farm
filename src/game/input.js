@@ -248,14 +248,14 @@ export class Controls {
 
   update(dt) {
     this.pollGamepad();
-    if (!this.enabled) { this.cursor.hide(); return; }
+    if (!this.enabled) { this.cursor.hide(); this.ctx.ui?.setInfo(null); return; }
     // UI 上方时不拾取
-    if (this.mouse.overUI) { this.cursor.hide(); return; }
+    if (this.mouse.overUI) { this.cursor.hide(); this.ctx.ui?.setInfo(null); return; }
     const ctx = this.ctx;
     if (ctx.mode === 'house') { this.cursor.hide(); ctx.houseMode.pointerUpdate(this, dt); return; }
     this.updateHover();
     const h = this.hover;
-    if (ctx.build?.active) { ctx.build.hover(h); return; }
+    if (ctx.build?.active) { ctx.ui?.setInfo(null); ctx.build.hover(h); return; }
     // 拖拽连续操作
     if (this.mouse.left && this.painting && h && inB(h.i, h.j)) {
       const key = `${h.i},${h.j}`;

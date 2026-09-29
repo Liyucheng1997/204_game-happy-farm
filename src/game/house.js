@@ -119,8 +119,8 @@ export class HouseMode {
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), this.floorMat);
     fl.position.set(W / 2, 0, D / 2); fl.receiveShadow = true; fl.name = 'floor'; g.add(fl);
     // 底座
-    mesh(new THREE.BoxGeometry(W + 1.0, 0.9, D + 1.0), std(0x8a5e34), W / 2 + 0.25, -0.46, D / 2 + 0.25, false);
-    mesh(new THREE.BoxGeometry(W + 1.1, 0.12, D + 1.1), std(0xc99a5e), W / 2 + 0.25, -0.02 - 0.0, D / 2 + 0.25, false).scale.y = 0.4;
+    mesh(new THREE.BoxGeometry(W + 1.0, 0.9, D + 1.0), std(0x8a5e34), W / 2 + 0.25, -0.52, D / 2 + 0.25, false);
+    mesh(new THREE.BoxGeometry(W + 1.1, 0.12, D + 1.1), std(0xc99a5e), W / 2 + 0.25, -0.075, D / 2 + 0.25, false);
     // 墙(仅室内一面贴墙纸)
     const wt1 = wallTexture(this.data.wall, W), wt2 = wallTexture(this.data.wall, D);
     const trim = std(TRIM), outer = std(0xd8c8a0);
@@ -913,6 +913,7 @@ export class HouseMode {
   }
   /* 由 Controls 每帧调用 */
   pointerUpdate(controls, dt) {
+    this.game.ui?.setInfo(null);
     if (this.decorate) this.decorHover(controls);
     if (this.drawer) {
       const c = this.drawer.querySelector('#hd-coins');

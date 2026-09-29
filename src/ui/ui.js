@@ -124,6 +124,10 @@ export class UI {
     }
     return `<b>${t('tool.' + key)}  <span class="dim">[${TOOL_ORDER.indexOf(id) + 1}]</span></b>${t('tool.' + key + '.d')}${extra}`;
   }
+  /* 新手引导:高亮当前任务需要的工具 */
+  updateGuide() {
+    for (const id of TOOL_ORDER) this.slots[id]?.classList.toggle('pulse', !!this.guideTool && id === this.guideTool && this.game.tool !== id && P.level <= 6);
+  }
   updateToolPips() {
     for (const id of TOOL_ORDER) {
       const pips = this.slots[id].querySelector('.pips');
@@ -190,6 +194,8 @@ export class UI {
     if (!q) { this.qTrack.innerHTML = `<h4>${icon('scroll')} ${t('ui.quests')}</h4><div class="qn">${t('quest.allDone')}</div>`; this.qTrack.classList.remove('ready'); return; }
     const v = Math.min(q.n, P.questValue(q));
     const ready = v >= q.n;
+    this.guideTool = ready ? null : { till: 'hoe', plant: 'seed', plantFlower: 'seed', plantTree: 'seed', water: 'can', harvest: 'hand', clear: 'clear', place: 'build', pond: 'build', catch: 'rod' }[q.type] || null;
+    this.updateGuide();
     this.qTrack.classList.toggle('ready', ready);
     this.qTrack.innerHTML = `<h4>${icon('scroll')} ${t('quest.current')}</h4><div class="qn">${nm(q.name)}</div>
       <div class="qd">${nm(q.desc)}</div><div class="qbar"><i style="width:${(v / q.n) * 100}%"></i></div>
@@ -489,6 +495,7 @@ export class UI {
     events.on('progress', () => this.refreshAll());
     events.on('toolChanged', (tool) => {
       for (const id of TOOL_ORDER) this.slots[id].classList.toggle('sel', id === tool);
+      this.updateGuide();
       this.renderSeedbar();
       this.updateHintForTool(tool);
     });

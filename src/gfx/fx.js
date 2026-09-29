@@ -324,3 +324,73 @@ export class Bubbles {
     }
   }
 }
+
+/* ============================================================
+   蝴蝶:白天在花丛附近翩翩起舞(实例化的双翅片)
+   ============================================================ */
+export class Butterflies {
+  constructor(scene, count = 14) {
+    this.n = count;
+    const wing = new THREE.BufferGeometry();
+    // 单侧翅膀(朝 +x),原点在翅根
+    wing.setAttribute('position', new THREE.Float32BufferAttribute([
+      0, 0, 0, 0.16, 0.12, 0, 0.2, -0.02, 0,
+      0, 0, 0, 0.2, -0.02, 0, 0.12, -0.14, 0,
+    ], 3));
+    wing.computeVertexNormals();
+    this.mesh = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), count * 2);
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 6), 3);
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    scene.add(this.mesh);
+    const cols = [0xffb0d0, 0xffe066, 0x9ad0ff, 0xffffff, 0xffa060, 0xc0a0ff];
+    this.items = [];
+    for (let i = 0; i < count; i++) {
+      const c = new THREE.Color(cols[i % cols.length]);
+      this.items.push({ x: 0, y: 1, z: 0, hx: 0, hz: 0, a: Math.random() * TAU, ph: Math.random() * 10, col: c, ready: false, t: 0 });
+      this.mesh.setColorAt(i * 2, c); this.mesh.setColorAt(i * 2 + 1, c);
+    }
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1);
+  }
+  /* spots: 花丛坐标数组 [[x,z],...];focus: 镜头焦点;active: 是否白天且不下雨 */
+  update(dt, focus, spots, active) {
+    if (!active) { this.mesh.count = 0; return; }
+    let k = 0;
+    for (const b of this.items) {
+      b.t -= dt;
+      if (!b.ready || b.t <= 0) {
+        // 选新的停留点:附近的花,或者随机点
+        let sx, sz;
+        if (spots.length && Math.random() < 0.8) { const s = spots[Math.floor(Math.random() * spots.length)]; sx = s[0]; sz = s[1]; }
+        else { sx = focus.x + rnd(-12, 12); sz = focus.z + rnd(-12, 12); }
+        if (!b.ready) { b.x = sx + rnd(-1, 1); b.z = sz + rnd(-1, 1); b.y = 0.6; b.ready = true; }
+        b.hx = sx; b.hz = sz; b.t = rnd(4, 9);
+      }
+      // 绕停留点做螺旋飘动
+      b.a += dt * (0.8 + Math.sin(b.ph) * 0.3);
+      const tx = b.hx + Math.cos(b.a) * 0.9, tz = b.hz + Math.sin(b.a * 1.3) * 0.9;
+      const dx = tx - b.x, dz = tz - b.z;
+      const d = Math.hypot(dx, dz) || 1;
+      const sp = Math.min(2.6, 0.6 + d * 1.2);
+      b.x += (dx / d) * sp * dt; b.z += (dz / d) * sp * dt;
+      b.y = 0.55 + Math.sin(b.a * 2.1 + b.ph) * 0.22 + 0.25;
+      const yaw = Math.atan2(dx, dz);
+      const flap = Math.sin((performance.now() / 1000 + b.ph) * 22) * 0.9 + 0.35;
+      for (const side of [1, -1]) {
+        this._e.set(0, yaw + Math.PI / 2 * 0, 0, 'YXZ');
+        // 翅片绕身体前进方向(局部 z 轴)拍动
+        this._q.setFromEuler(_e2.set(0, yaw, 0, 'YXZ'));
+        const qf = _q2.setFromAxisAngle(_z, side * (flap + 0.15));
+        this._q.multiply(qf);
+        this._s.set(side, 1, 1);
+        this._p.set(b.x, b.y, b.z);
+        this._m.compose(this._p, this._q, this._s);
+        this.mesh.setMatrixAt(k++, this._m);
+      }
+    }
+    this.mesh.count = k;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+const _e2 = new THREE.Euler(), _q2 = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1);

@@ -69,7 +69,7 @@ export class AudioSys {
     if (!this.ctx) return;
     const v = this.vol, t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(this.muted ? 0 : v.master, t, 0.05);
-    this.musicBus.gain.setTargetAtTime(v.music * 0.9, t, 0.05);
+    this.musicBus.gain.setTargetAtTime(v.music * 2.0, t, 0.05);
     this.sfxBus.gain.setTargetAtTime(v.sfx, t, 0.05);
     this.ambBus.gain.setTargetAtTime(v.amb, t, 0.05);
   }

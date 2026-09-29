@@ -24,6 +24,19 @@ button { font-family: inherit; }
 #ui-root { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 #ui-root > * { pointer-events: none; }
 .ui-hidden #hud { opacity: 0; pointer-events: none; }
+.ui-hidden .info-tip, .ui-hidden .toast, .ui-hidden #house-bar, .ui-hidden .drawer { opacity: 0; pointer-events: none; }
+
+/* 启动画面 */
+#splash { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: radial-gradient(circle at 50% 40%, #b9e6ff, #7fc8f0 55%, #5aa8d8); transition: opacity .6s; }
+#splash.out { opacity: 0; pointer-events: none; }
+#splash .sp-logo { animation: wob 2.4s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(30, 90, 20, .5)); }
+#splash .sp-name { font-size: 54px; font-weight: 900; color: #fff; letter-spacing: 6px; text-shadow: -3px -3px 0 #3f8a24, 3px -3px 0 #3f8a24, -3px 3px 0 #3f8a24, 3px 3px 0 #3f8a24, 0 8px 0 #2a6614; }
+#splash .sp-sub { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: 4px; text-shadow: 0 2px 6px rgba(0, 40, 80, .5); }
+#splash .sp-bar { width: 220px; height: 12px; margin-top: 18px; border-radius: 8px; background: rgba(255, 255, 255, .45); overflow: hidden; border: 2px solid #fff; }
+#splash .sp-bar i { display: block; height: 100%; width: 40%; border-radius: 6px; background: linear-gradient(#b6f088, #5cb83a); animation: spload 1.2s ease-in-out infinite; }
+@keyframes spload { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+@keyframes wob { 50% { transform: translateY(-8px) rotate(-2deg); } }
 
 /* ---------------- 通用控件 ---------------- */
 .btn {
@@ -207,7 +220,8 @@ button { font-family: inherit; }
 .card.unknown .thumb { filter: brightness(0) opacity(.35); }
 
 .sub-title { font-size: 15px; font-weight: 900; color: var(--wood-d); margin: 4px 0 10px; display: flex; align-items: center; gap: 8px; }
-.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 12px; background: #fff; border: 2px solid var(--cream3); font-weight: 800; font-size: 13px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 12px; background: #fff; border: 2px solid var(--cream3); font-weight: 800; font-size: 13px; color: var(--ink); text-shadow: none; }
+.pill .ic { width: 1.25em; height: 1.25em; }
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; }
 .muted { color: var(--ink-l); }
@@ -307,6 +321,7 @@ kbd { background: #fff; border: 2px solid var(--wood); border-bottom-width: 4px;
 
 /* 建造面板(右侧抽屉) */
 .drawer { position: fixed; right: 0; top: 78px; bottom: 100px; width: 420px; max-width: 46vw; z-index: 35; display: flex; flex-direction: column; background: linear-gradient(#fffaf0, #f7ead0); border: 5px solid var(--wood-d); border-right: 0; border-radius: 22px 0 0 22px; box-shadow: -6px 0 20px rgba(0,0,0,.3); pointer-events: auto; animation: slidein .3s; }
+#ui-root > .drawer { pointer-events: auto; }
 .drawer .panel-head { border-radius: 17px 0 0 0; padding: 8px 14px; }
 .drawer .panel-head h2 { font-size: 20px; }
 .drawer .modes { display: flex; gap: 6px; padding: 8px 12px 0; }
@@ -352,3 +367,6 @@ select { font-family: inherit; font-weight: 800; padding: 6px 10px; border-radiu
   .round-btn .ic { width: 22px; height: 22px; }
 }
 @media (max-height: 640px) { .hud-bl { display: none; } }
+
+.slot.pulse { animation: slotpulse 1.1s ease-in-out infinite; border-color: var(--green); }
+@keyframes slotpulse { 0%, 100% { transform: translateY(0); box-shadow: 0 0 0 0 rgba(120, 220, 80, .0); } 50% { transform: translateY(-9px); box-shadow: 0 0 16px 6px rgba(120, 230, 80, .85); } }

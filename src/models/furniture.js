@@ -511,7 +511,7 @@ function frame(m, w, h, inner) {
 function windowItem(m, w, h, c) {
   const f = FABRICS[c % 6];
   m.rbox(w + 0.14, h + 0.14, 0.1, 0.03, { p: [0, 0, 0.05], mid: true, c: W.white });
-  m.box(w, h, 0.05, { p: [0, 0, 0.09], mid: true, c: 0xbfe6f4, c2: 0xe8f8ff, glow: true });
+  m.box(w, h, 0.05, { p: [0, 0, 0.09], mid: true, c: 0x9fd4ee, c2: 0xd8f0fc });
   const nx = w > 1.3 ? 3 : 2;
   for (let i = 1; i < nx; i++) m.box(0.04, h, 0.06, { p: [-w / 2 + (i * w) / nx, 0, 0.1], mid: true, c: W.white });
   m.box(w, 0.04, 0.06, { p: [0, 0, 0.1], mid: true, c: W.white });

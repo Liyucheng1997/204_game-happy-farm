@@ -686,6 +686,17 @@ export class World {
       P.bump('product'); P.discover('product', 'honey');
       return { ok: true };
     }
+    if (e.kind === 'decor' && e.type === 'mailbox') {
+      if (e.day === this.ctx.dayCount) return { ok: false, silent: true };
+      e.day = this.ctx.dayCount;
+      const gift = 60 + P.level * 14 + Math.floor(Math.random() * 40);
+      P.addCoins(gift, [x, 1.2, z]);
+      fx.coins(x, 0.9, z, 6);
+      this.ctx.audio?.sfx('quest');
+      this.ctx.ui?.toast(this.ctx.t('toast.mail', gift), 'good', 3200);
+      P.bump('mail');
+      return { ok: true };
+    }
     if (e.kind === 'wild' && e.type === 'mushroom') return this.clearWild(i, j);
     return { ok: false, silent: true };
   }
@@ -961,6 +972,9 @@ export class World {
           for (let k = 0; k < 2; k++) fx.norm.add({ p: [x, 0.4, z], v: [Math.cos(a + k * 3.14) * (1.5 + def.radius * 0.7), 2.2, Math.sin(a + k * 3.14) * (1.5 + def.radius * 0.7)], life: 0.7, s0: 0.09, s1: 0.05, c0: [0.7, 0.88, 1, 0.9], c1: [0.9, 1, 1, 0.1], spr: 4, grav: 9 });
         }
         if (def.light && night > 0.4 && Math.random() < dt * 0.4) { const [x, z] = this.center(e); fx.add.add({ p: [x + (Math.random() - 0.5) * 0.5, 0.8 + Math.random(), z + (Math.random() - 0.5) * 0.5], v: [0, 0.05, 0], life: 2, s0: 0.04, s1: 0.03, c0: [1, 0.95, 0.5, 0.6], c1: [1, 0.9, 0.4, 0], spr: 0 }); }
+      } else if ((e.kind === 'crop' || e.kind === 'flower') && cropStage(e) >= 3 && Math.random() < dt * 0.35) {
+        const [x, z] = this.center(e);
+        fx.sparkle(x + (Math.random() - 0.5) * 0.5, 0.4 + Math.random() * 0.5, z + (Math.random() - 0.5) * 0.5, 0xfff0a0, 1, 0.05);
       } else if (e.kind === 'tree' && e.type === 'sakura' && treeStage(e) >= 2 && Math.random() < dt * 1.2) {
         const [x, z] = this.center(e);
         fx.petals(x, 1.6, z);
@@ -968,18 +982,24 @@ export class World {
     }
   }
   /* 气泡提示 */
-  showBubbles(bubbles, near) {
+  showBubbles(bubbles, near, dist = 15, focus = null) {
+    const far = dist > 26;
+    const crops = [];
     for (const e of this.entities.values()) {
       if (!this.owned[idx(e.x, e.z)]) continue;
       const [x, z] = this.center(e);
       const k = 'e' + e.id;
       if (e.kind === 'crop' || e.kind === 'flower') {
+        if (focus && (Math.abs(x - focus.x) > 15 || Math.abs(z - focus.z) > 15)) continue;
         const st = cropStage(e);
-        if (st >= 3) bubbles.show(k, 'ready', x, 1.15, z, 0.55);
-        else if (near && this.wet[idx(e.x, e.z)] <= 0) bubbles.show(k, 'water', x, 0.9, z, 0.48);
+        if (st >= 3) crops.push([k, 'ready', x, 1.1, z, dist < 13 ? 0.4 : 0.5]);
+        else if (near && this.wet[idx(e.x, e.z)] <= 0) crops.push([k, 'water', x, 0.85, z, dist < 13 ? 0.34 : 0.42]);
       } else if (e.kind === 'tree' && treeStage(e) >= 3) bubbles.show(k, 'ready', x, 2.6, z, 0.6);
       else if (e.kind === 'decor' && e.type === 'beehive' && (e.timer || 0) >= DECOR.beehive.product.time) bubbles.show(k, 'honey', x, 1.2, z, 0.55);
+      else if (e.kind === 'decor' && e.type === 'mailbox' && e.day !== this.ctx.dayCount) bubbles.show(k, 'exclaim', x, 1.25, z, 0.5);
     }
+    // 田里作物很多时不再逐株冒气泡(用闪光 + 土色 + 悬停信息代替),避免满屏图标
+    if (!far && crops.length <= 12) for (const c of crops) bubbles.show(...c);
   }
 }
 const _tint = new THREE.Color();

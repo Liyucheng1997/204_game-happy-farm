@@ -39,6 +39,7 @@ export class Actions {
         if (e.kind === 'crop' || e.kind === 'flower') return cropStage(e) >= 3;
         if (e.kind === 'tree') return treeStage(e) >= 3;
         if (e.kind === 'decor' && e.type === 'beehive') return (e.timer || 0) >= DECOR.beehive.product.time;
+        if (e.kind === 'decor' && e.type === 'mailbox') return e.day !== this.ctx.dayCount;
         return e.kind === 'wild' && e.type === 'mushroom';
       }
       default: return false;
@@ -146,6 +147,11 @@ export class Actions {
           targetPos: () => { const e = w.entityAt(cells[0][0], cells[0][1]) || first; const [x, z] = w.center(e); return [x, z]; },
           toolModel: model,
           apply: () => this.each(cells, (i, j) => w.clearWild(i, j)),
+          // 大件障碍(树、巨石)需要连续挥多次:只要还有剩余就自动补一次
+          after: (res) => {
+            a._swings = (a._swings || 0) + 1;
+            if (res && res.ok && a._swings < 12 && cells.some(([ci, cj]) => w.entityAt(ci, cj)?.kind === 'wild')) ctx.player.queue.unshift(a);
+          },
         };
       }
       case 'hand':

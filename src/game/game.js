@@ -15,7 +15,7 @@ import { Sky } from '../gfx/sky.js';
 import { Terrain, scatterScenery, HALF } from '../gfx/terrain.js';
 import { Water } from '../gfx/water.js';
 import { Post } from '../gfx/post.js';
-import { FX, Bubbles } from '../gfx/fx.js';
+import { FX, Bubbles, Butterflies } from '../gfx/fx.js';
 import { World, cx, cz, toCell, idx, inB } from './world.js';
 import { Player } from './player.js';
 import { CameraRig } from './camera.js';
@@ -42,6 +42,8 @@ export class Game {
     this.quality = +(localStorage.getItem('hf-quality') ?? 2);
     this.dayCount = 1;
     this._lastT = 0.3;
+    this._fpsAcc = 0; this._fpsN = 0; this._autoDone = false;
+    this.qualityLocked = localStorage.getItem('hf-quality') !== null;
     this.autosaveT = 0;
     this.lastWeatherDay = -1;
     this.titleAngle = 0;
@@ -67,6 +69,7 @@ export class Game {
     this.water = new Water(this.scene, this.terrain);
     this.fx = new FX(this.scene, this.rig.camera);
     this.bubbles = new Bubbles(this.scene);
+    this.butterflies = new Butterflies(this.scene, 14);
     this.groundLayer = new InstanceLayer(this.scene);
     this.entityLayer = new InstanceLayer(this.scene);
     this.sceneryLayer = new InstanceLayer(this.scene);
@@ -226,6 +229,7 @@ export class Game {
     this.player.group.visible = true;
     this.animals.setVisible(true);
     this.rig.follow = true;
+    this.rig.distGoal = this.rig.dist = 15;
     this.rig.camera.clearViewOffset();
     const [fi, fj] = this.world.doorFront();
     this.player.teleport(cx(fi) + 0.5, cz(fj) + 1.2);
@@ -376,9 +380,10 @@ export class Game {
       this.fishMgr.update(dt);
       this.fishing.update(dt);
       this.rig.update(dt, this.player);
-      this.playerLight.position.set(this.player.x, 2.6, this.player.z + 0.2);
-      this.playerLight.intensity = 6.5 * sky.night * (1 - sky.rain * 0.3);
+      this.playerLight.position.set(this.player.x, 3.4, this.player.z + 0.4);
+      this.playerLight.intensity = 5 * sky.night * (1 - sky.rain * 0.3);
       P.playSeconds += dt;
+      this.autoQuality(dt);
       this.autosaveT += dt;
       if (this.autosaveT > 45) { this.autosaveT = 0; this.save(); }
     } else if (this.state === 'title') {
@@ -400,10 +405,26 @@ export class Game {
     this.bubbles.begin(dt);
     if (this.state === 'play') {
       const near = this.rig.dist < 21;
-      w.showBubbles(this.bubbles, near);
+      w.showBubbles(this.bubbles, near, this.rig.dist, this.rig.target);
       this.animals.showBubbles(this.bubbles, near);
     }
     this.bubbles.end();
+    // 蝴蝶:花丛附近
+    this._bfT = (this._bfT || 0) - dt;
+    if (this._bfT <= 0) {
+      this._bfT = 2;
+      const spots = [];
+      const f = this.rig.target;
+      for (const e of w.entities.values()) {
+        if ((e.kind === 'flower' && e.age > 0) || (e.kind === 'wild' && e.type === 'flowers')) {
+          const [ex, ez] = w.center(e);
+          if (Math.abs(ex - f.x) < 16 && Math.abs(ez - f.z) < 16) spots.push([ex, ez]);
+          if (spots.length > 60) break;
+        }
+      }
+      this._spots = spots;
+    }
+    this.butterflies.update(dt, this.rig.target, this._spots || [], sky.night < 0.3 && sky.rain < 0.2);
     this.fx.update(dt);
     this.water.sync(sky);
     // 萤火虫 / 夜间氛围
@@ -412,6 +433,21 @@ export class Game {
       this.fx.firefly(f.x + rnd(-12, 12), rnd(0.3, 1.6), f.z + rnd(-12, 12));
     }
     if (this.state === 'play') this.ui?.frame?.(dt);
+  }
+  /* 自动画质:首次游玩 8 秒内如果平均帧率过低,自动降一档 */
+  autoQuality(dt) {
+    if (this._autoDone || this.qualityLocked) return;
+    this._fpsAcc += dt; this._fpsN++;
+    if (this._fpsAcc < 8) return;
+    const fps = this._fpsN / this._fpsAcc;
+    this._fpsAcc = 0; this._fpsN = 0;
+    if (fps < 38 && this.quality > 0) {
+      this.applyQuality(this.quality - 1);
+      try { localStorage.removeItem('hf-quality'); } catch (e) {}
+      this.ui?.toast(t('toast.autoQuality'), 'info', 4000);
+    } else this._autoDone = true;
+    this._autoTries = (this._autoTries || 0) + 1;
+    if (this._autoTries >= 3) this._autoDone = true;
   }
   newDay() {
     this.dayCount++;
