@@ -1,0 +1,16 @@
+{
+  "name": "happy-farm-together",
+  "version": "1.0.0",
+  "description": "开心农场 - 程序化 3D 农场模拟游戏 (Three.js + Electron + Steam)",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "serve": "node tools/serve.cjs",
+    "vendor": "node tools/vendor.cjs"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "type": "module"
+}

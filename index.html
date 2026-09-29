@@ -2,68 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>开心农场 · Happy Farm</title>
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开心农场 · Happy Farm Together</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2730%27 fill=%27%237ccb50%27/%3E%3Cpath d=%27M32 50V30M32 30c-10 0-14-8-14-14 8 0 14 4 14 14zM32 34c8 0 12-6 12-12-7 0-12 4-12 12z%27 fill=%27%23fff%27 stroke=%27%23fff%27 stroke-width=%273%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles/ui.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
 </head>
 <body>
 <canvas id="game"></canvas>
-
-<!-- 顶部状态栏 -->
-<div id="hud">
-  <div class="hud-left">
-    <div id="level-badge">
-      <div id="level-num">1</div>
-      <div id="level-label">等级</div>
-    </div>
-    <div class="hud-stats">
-      <div id="xp-bar"><div id="xp-fill"></div><span id="xp-text">0 / 40</span></div>
-      <div id="coin-box"><span class="coin-icon"></span><span id="coin-text">100</span></div>
-    </div>
-  </div>
-  <div class="hud-right">
-    <button id="btn-shop" class="round-btn" title="种子商店">🧺</button>
-    <button id="btn-sound" class="round-btn" title="音效开关">🔊</button>
-    <button id="btn-help" class="round-btn" title="玩法说明">❓</button>
-  </div>
-</div>
-
-<!-- 底部工具栏 -->
-<div id="toolbar">
-  <button class="tool active" data-tool="hand"  title="智能操作:自动种植/浇水/除草/收获"><span class="t-icon">✋</span><span class="t-name">操作</span></button>
-  <button class="tool" data-tool="water" title="给干旱的土地浇水"><span class="t-icon">💧</span><span class="t-name">浇水</span></button>
-  <button class="tool" data-tool="weed"  title="拔除杂草"><span class="t-icon">🌿</span><span class="t-name">除草</span></button>
-  <button class="tool" data-tool="pest"  title="消灭害虫"><span class="t-icon">🐛</span><span class="t-name">除虫</span></button>
-  <button class="tool" data-tool="shovel" title="铲除作物(不返还种子钱)"><span class="t-icon">⛏️</span><span class="t-name">铲除</span></button>
-</div>
-
-<!-- 种子商店 -->
-<div id="seed-panel" class="panel hidden">
-  <div class="panel-head">
-    <span>🧺 种子商店</span>
-    <button class="close-x" data-close="seed-panel">✕</button>
-  </div>
-  <div id="seed-list"></div>
-</div>
-
-<!-- 帮助 -->
-<div id="help-panel" class="panel hidden">
-  <div class="panel-head">
-    <span>🌱 玩法说明</span>
-    <button class="close-x" data-close="help-panel">✕</button>
-  </div>
-  <div class="help-body">
-    <p><b>✋ 智能操作</b>:点击土地即可自动完成最合适的事——空地开商店选种、干了浇水、长草除草、生虫除虫、成熟收获。</p>
-    <p><b>💧 湿度</b>:土地会慢慢变干,干旱时作物生长速度减半,记得浇水。</p>
-    <p><b>🌿🐛 杂草和害虫</b>:随机出现,会让作物停止生长,尽快清理。</p>
-    <p><b>💰 收获</b>:作物成熟后金光闪闪,点击收获得金币和经验;经验升级可解锁更高级的种子。</p>
-    <p><b>🔓 开垦</b>:点击带牌子的荒地,花金币开垦新的土地。</p>
-    <p>进度会自动保存,下次打开继续种田!</p>
-  </div>
-</div>
-
-<div id="toast"></div>
-
-<script src="game.js"></script>
+<div id="ui-root"></div>
+<pre id="boot-error"></pre>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

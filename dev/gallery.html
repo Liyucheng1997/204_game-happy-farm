@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>模型画廊 (开发用)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #9ec8e8; font-family: "Microsoft YaHei", sans-serif; overflow: hidden; }
+  #ui { position: fixed; left: 8px; top: 8px; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; max-width: 90vw; }
+  button { padding: 6px 10px; border-radius: 8px; border: 0; background: #fff; cursor: pointer; font-size: 13px; }
+  button.on { background: #ffcf40; }
+  #info { position: fixed; left: 8px; bottom: 8px; color: #123; background: #ffffffaa; padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../vendor/three/build/three.module.js", "three/addons/": "../vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="ui"></div>
+<div id="info"></div>
+<script type="module" src="./gallery.js"></script>
+</body>
+</html>
