@@ -73,7 +73,7 @@ export class PlayerState {
   discover(cat, id) {
     if (!this.kinds[cat][id]) {
       this.kinds[cat][id] = 1;
-      events.emit('discover', cat, id);
+      if (!this.silent) events.emit('discover', cat, id);
       const n = Object.keys(this.kinds[cat]).length;
       this.checkStat(cat + 'Kinds', n);
       return true;

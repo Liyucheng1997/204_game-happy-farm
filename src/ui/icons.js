@@ -37,8 +37,9 @@ function modelObject(key) {
   return g;
 }
 
-function snapshot(obj, { yaw = 0.75, pitch = 0.5, roll = 0, pad = 1.08, offY = 0 } = {}) {
+function snapshot(obj, { yaw = 0.75, pitch = 0.5, roll = 0, pad = 1.08, offY = 0, size = SIZE } = {}) {
   const { renderer, scene, camera, holder } = setup();
+  if (renderer.domElement.width !== size) renderer.setSize(size, size, false);
   holder.clear();
   holder.add(obj);
   obj.rotation.z += roll;
@@ -129,4 +130,7 @@ export const Icons = {
     return url;
   },
   clear() { cache.clear(); },
+  /* 宣传图用:任意尺寸渲染(不缓存) */
+  big(key, opts = {}) { return snapshot(modelObject(key), opts); },
+  bigObj(obj, opts = {}) { return snapshot(obj, opts); },
 };

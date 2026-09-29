@@ -283,7 +283,7 @@ const DECOS = {
     m.sphere(0.03, { p: [0.14, 0.82, 0.06], c: 0x4a8ad8, s: [1.4, 1, 0.8], seg: 5 });
   },
   tent(m) {
-    m.prism(1.6, 1.7, 1.1, { p: [0, 0, 0], cf: (x, y, z) => (Math.floor((z + 1) * 3) % 2 ? 0xe8623a : 0xf7f3e8) });
+    for (let i = 0; i < 6; i++) m.prism(1.6, 1.7 / 6 + 0.002, 1.1, { p: [0, 0, -0.85 + (i + 0.5) * (1.7 / 6)], c: i % 2 ? 0xe8623a : 0xf7f3e8 });
     m.prism(0.5, 0.05, 0.68, { p: [0, 0, 0.86], c: 0x2a2a34 });
     m.prism(0.56, 0.02, 0.74, { p: [0, 0, 0.87], c: 0x3a3a44 });
     [-1, 1].forEach((s) => m.cyl(0.02, 0.02, 0.5, { p: [s * 0.95, 0, 0.6], r: [0, 0, s * 0.25], c: C.woodD, seg: 4 }));
@@ -320,7 +320,11 @@ const DECOS = {
     m.cyl(0.42, 0.42, 0.06, { p: [0, 0.68, 0], c: 0xf0e8d8, seg: 14 });
     m.cyl(0.04, 0.06, 0.68, { c: C.woodD, seg: 6 });
     m.cyl(0.04, 0.04, 1.85, { p: [0, 0.68, 0], c: C.ironL, seg: 5 });
-    m.cone(1.0, 0.36, { p: [0, 2.0, 0], cf: (x, y, z) => (Math.floor((Math.atan2(x, z) + Math.PI) / (Math.PI / 4)) % 2 ? 0xffffff : 0xe8484a), seg: 16, flat: true });
+    for (let i = 0; i < 8; i++) {
+      const g = new THREE.ConeGeometry(1.0, 0.36, 3, 1, false, (i / 8) * TAU, TAU / 8);
+      g.translate(0, 0.18, 0);
+      m.add(g, { p: [0, 2.0, 0], c: i % 2 ? 0xffffff : 0xe8484a, flat: true });
+    }
     m.sphere(0.05, { p: [0, 2.38, 0], c: C.woodL, seg: 6 });
     [[0.85, 0], [-0.85, 0], [0, 0.85], [0, -0.85]].forEach(([x, z], i) => {
       m.rbox(0.42, 0.06, 0.42, 0.02, { p: [x, 0.38, z], r: [0, i * 1.57, 0], c: C.wood });
@@ -433,7 +437,7 @@ const DECOS = {
     m.rbox(1.7, 0.75, 0.6, 0.02, { p: [0, 0, 0.1], c: C.wood, c2: C.woodL });
     m.box(1.75, 0.06, 0.66, { p: [0, 0.75, 0.1], c: C.woodD });
     [-0.85, 0.85].forEach((x) => m.cyl(0.04, 0.04, 1.95, { p: [x, 0, -0.18], c: C.woodD, seg: 6 }));
-    m.prism(2.1, 1.2, 0.34, { p: [0, 1.85, -0.1], r: [0, 0, 0], cf: (x, y, z) => (Math.floor((x + 2) * 3.5) % 2 ? 0xffffff : 0xe8484a) });
+    for (let i = 0; i < 8; i++) m.prism(2.1, 0.15 + 0.002, 0.34, { p: [0, 1.85, -0.7 + (i + 0.5) * 0.15], c: i % 2 ? 0xffffff : 0xe8484a });
     // 商品
     [[-0.55, 0xe0282e], [-0.3, 0xf58a1c], [-0.05, 0xf8e02a], [0.2, 0x8ac84a], [0.45, 0xe0282e], [0.68, 0xf58a1c]].forEach(([x, c], i) => {
       m.sphere(0.09, { p: [x, 0.87, 0.02 + (i % 2) * 0.12], c, seg: 7 });

@@ -324,6 +324,78 @@ export class UI {
     return new Promise((r) => setTimeout(r, on ? 650 : 400));
   }
 
+  /* ---------------- 悬停信息卡 ---------------- */
+  setInfo(info, x, y) {
+    if (!this.infoEl) { this.infoEl = el('div', 'info-tip hidden'); document.body.appendChild(this.infoEl); }
+    const d = this.infoEl;
+    if (!info || this.modalOpen || (!info.a && !info.e)) { d.classList.add('hidden'); return; }
+    const now = performance.now();
+    if (!this._infoT || now - this._infoT > 200) {
+      this._infoT = now;
+      const html = this.infoHtml(info);
+      if (!html) { d.classList.add('hidden'); return; }
+      d.innerHTML = html;
+    }
+    d.classList.remove('hidden');
+    const r = d.getBoundingClientRect();
+    d.style.left = clamp(x + 18, 6, window.innerWidth - r.width - 6) + 'px';
+    d.style.top = clamp(y + 22, 6, window.innerHeight - r.height - 6) + 'px';
+  }
+  infoHtml(info) {
+    const w = this.game.world;
+    const bar = (v, cls = '') => `<div class="ibar ${cls}"><i style="width:${Math.round(clamp(v, 0, 1) * 100)}%"></i></div>`;
+    if (info.a) {
+      const a = info.a, d = a.def;
+      let s = `<b>${nm(d.name)}${a.adult ? '' : ' · ' + t('info.baby')}</b>`;
+      if (!a.adult) s += `<div>${t('info.growing')}</div>${bar(a.age01)}`;
+      else if (!d.pet) {
+        s += `<div>${a.hungry ? t('info.hungry') : t('info.fed')}</div>${bar(a.fed / d.feedDur, a.hungry ? 'bad' : '')}`;
+        s += `<div>${nm(d.product.name)}: ${a.productReady ? t('info.ready') : Math.round((a.prodT / d.product.time) * 100) + '%'}</div>${bar(a.prodT / d.product.time, 'gold')}`;
+        if (a.love > 0) s += `<div class="ilove">${icon('heart')} ${t('info.happy')}</div>`;
+      } else s += `<div class="ilove">${icon('heart')} ${t('info.pet')}</div>`;
+      return s;
+    }
+    const e = info.e;
+    if (!e) return null;
+    if (e.kind === 'crop' || e.kind === 'flower') {
+      const d = (e.kind === 'crop' ? CROPS : FLOWERS)[e.type];
+      const fr = e.age / d.grow, wet = w.wet[e.z * 40 + e.x] > 0;
+      let s = `<b>${nm(d.name)}</b>`;
+      if (fr >= 1) s += `<div class="good">${t('info.ripe')}</div>`;
+      else {
+        const rate = (wet ? 1 : 0) * (e.fert ? 1.7 : 1);
+        s += `${bar(fr)}<div>${wet ? `${t('info.timeLeft')}: ${fmtTimeShort(rate ? (d.grow - e.age) / rate : 0)}` : `<span class="bad">${icon('rain')} ${t('info.needWater')}</span>`}</div>`;
+        if (e.fert) s += `<div class="good">${t('info.fert')}</div>`;
+      }
+      return s;
+    }
+    if (e.kind === 'tree') {
+      const d = TREES[e.type];
+      let s = `<b>${nm(d.name)}</b>`;
+      if (e.age < d.grow) s += `${bar(e.age / d.grow)}<div>${t('info.growing')}</div>`;
+      else if (d.ornamental) s += `<div>${t('tip.ornamental')}</div>`;
+      else if (e.fr >= d.fruit) s += `<div class="good">${t('info.ripe')}</div>`;
+      else s += `${bar(e.fr / d.fruit, 'gold')}<div>${nm(d.fruitName)}: ${fmtTimeShort(d.fruit - e.fr)}</div>`;
+      return s;
+    }
+    if (e.kind === 'pond') {
+      const fm = this.game.fishMgr;
+      const n = e.fish.length, ready = e.fish.filter((f) => fm.isMature(f)).length;
+      return `<b>${e.natural ? t('shop.lake') : nm(PONDS[e.type].name)}</b><div>${icon('fish')} ${n}/${fm.capacity(e)} · ${t('shop.mature', ready)}</div>`;
+    }
+    if (e.kind === 'decor' && e.type === 'beehive') {
+      const p = DECOR.beehive.product;
+      return `<b>${nm(DECOR.beehive.name)}</b>${bar((e.timer || 0) / p.time, 'gold')}<div>${(e.timer || 0) >= p.time ? t('info.ready') : Math.round(((e.timer || 0) / p.time) * 100) + '%'}</div>`;
+    }
+    if (e.kind === 'decor') return `<b>${nm(DECOR[e.type].name)}</b>`;
+    if (e.kind === 'wild') {
+      const nmz = { bush: 'wild.bush', rock: 'wild.rock', boulder: 'wild.boulder', stump: 'wild.stump', log: 'wild.log', mushroom: 'wild.mushroom', fern: 'wild.fern', flowers: 'wild.flowers', tree: 'wild.tree', pinetree: 'wild.tree' }[e.type];
+      return `<b>${t(nmz || 'wild.bush')}</b><div class="dim">${t('info.clearHint')}</div>`;
+    }
+    if (e.kind === 'house') return `<b>${t('house.level', e.level)}</b><div class="dim">${t('info.enterHint')}</div>`;
+    return null;
+  }
+
   /* ---------------- 模态窗 ---------------- */
   /* opts: {id,title,icon,cls,tabs,render(body,tab,api),foot,onClose,right} */
   modal(opts) {
@@ -517,3 +589,4 @@ export class UI {
   }
 }
 const _v = new THREE.Vector3();
+function fmtTimeShort(sec) { sec = Math.max(0, Math.ceil(sec)); return sec >= 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`; }

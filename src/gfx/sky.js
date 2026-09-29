@@ -12,7 +12,7 @@ const K = (t, top, hor, sun, sunI, hemiS, hemiG, hemiI, fog, exp = 1) => ({
   hs: new THREE.Color(hemiS), hg: new THREE.Color(hemiG), hI: hemiI, fog: new THREE.Color(fog), exp,
 });
 const KEYS = [
-  K(0.00, 0x040914, 0x0e1a38, 0x8aa8ff, 0.0, 0x2a3a6a, 0x141c30, 0.55, 0x0e1830, 1.25),
+  K(0.00, 0x050b1c, 0x14244a, 0x8aa8ff, 0.0, 0x4a5c9c, 0x262e4a, 0.9, 0x14203c, 1.3),
   K(0.20, 0x1c2858, 0x7a6688, 0xff9a60, 0.3, 0x5a6a9a, 0x3a3448, 0.7, 0x7a6a88, 1.15),
   K(0.27, 0x5288cc, 0xffb884, 0xffc484, 2.0, 0xa8c4e8, 0x7a6a50, 0.95, 0xf0c8a0, 1.0),
   K(0.36, 0x4a90e0, 0xbfdcf5, 0xfff0d8, 3.0, 0xcfe8ff, 0x7a9a58, 1.05, 0xcfe4f4, 1.0),
@@ -20,8 +20,8 @@ const KEYS = [
   K(0.64, 0x4a8ee0, 0xc8def0, 0xffe8c0, 3.0, 0xd0e4f8, 0x7a9a58, 1.05, 0xcce0f0, 1.0),
   K(0.73, 0x5a68a8, 0xffa060, 0xffa458, 1.9, 0xc0a8b8, 0x6a5048, 0.9, 0xf0a878, 1.0),
   K(0.80, 0x243a78, 0xb06a80, 0xff6a50, 0.35, 0x6a70a8, 0x3a3048, 0.7, 0x8a6a88, 1.1),
-  K(0.88, 0x0a1232, 0x18244a, 0x8aa8ff, 0.0, 0x2a3a6a, 0x141c30, 0.55, 0x121e3e, 1.25),
-  K(1.00, 0x040914, 0x0e1a38, 0x8aa8ff, 0.0, 0x2a3a6a, 0x141c30, 0.55, 0x0e1830, 1.25),
+  K(0.88, 0x0a1436, 0x1c2c58, 0x8aa8ff, 0.0, 0x4a5c9c, 0x262e4a, 0.9, 0x18264a, 1.3),
+  K(1.00, 0x050b1c, 0x14244a, 0x8aa8ff, 0.0, 0x4a5c9c, 0x262e4a, 0.9, 0x14203c, 1.3),
 ];
 const _c = new THREE.Color();
 function sampleKeys(t) {
@@ -155,7 +155,7 @@ export class Sky {
   }
 
   _makeRain() {
-    const N = 2600;
+    const N = 5200;
     const pos = new Float32Array(N * 2 * 3);
     const seed = new Float32Array(N * 2 * 3);
     const end = new Float32Array(N * 2);
@@ -189,7 +189,7 @@ export class Sky {
           vA = (1.0 - aEnd * 0.6) * smoothstep(0.0, 3.0, y) * step(aSeed.x, uAmt);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
-      fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(0.72, 0.8, 0.95, vA * 0.42); }`,
+      fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(0.78, 0.85, 1.0, vA * 0.6); }`,
     });
     const ls = new THREE.LineSegments(g, mat);
     ls.frustumCulled = false;
@@ -262,7 +262,7 @@ export class Sky {
     this.moonLight.position.set(md.x * 60, Math.max(md.y, 0.3) * 60, md.z * 60);
     this.moonLight.position.add(f);
     this.moonLight.target.position.copy(f);
-    this.moonLight.intensity = 0.55 * this.night * (1 - this.cloudy * 0.5);
+    this.moonLight.intensity = 1.25 * this.night * (1 - this.cloudy * 0.5);
 
     // 半球光 & 雾
     this.hemi.color.copy(k.hs);
@@ -286,7 +286,7 @@ export class Sky {
     this.rainU.uCenter.value.copy(this._focus);
 
     // 发光体亮度
-    U.uGlow.value = lerp(0.5, 2.3, this.night);
+    U.uGlow.value = lerp(0.5, 1.7, this.night);
     U.uWind.value = 1 + this.cloudy * 0.6 + this.rain * 0.8;
     this.dome.position.copy(this._focus);
   }

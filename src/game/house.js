@@ -444,7 +444,7 @@ export class HouseMode {
   update(dt) {
     const game = this.game;
     this.t += dt;
-    U.uGlow.value = lerp(0.9, 2.4, game.sky.night);
+    U.uGlow.value = lerp(0.9, 1.8, game.sky.night);
     // 世界继续运转
     const focus = game.player.group.position;
     game.sky.update(dt, this.rig.target);

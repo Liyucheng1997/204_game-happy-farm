@@ -55,7 +55,7 @@ export class Game {
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, [1, 1.25, 1.5, 2][this.quality]));
     r.setSize(window.innerWidth, window.innerHeight, false);
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.NeutralToneMapping;
     r.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene();
@@ -75,6 +75,8 @@ export class Game {
     this.world = new World(this);
     this.player = new Player(this);
     this.scene.add(this.player.group);
+    this.playerLight = new THREE.PointLight(0xffdca8, 0, 9, 1.6);
+    this.scene.add(this.playerLight);
     this.actions = new Actions(this);
     this.animals = new AnimalManager(this, this.scene);
     this.fishMgr = new FishManager(this, this.scene);
@@ -126,6 +128,7 @@ export class Game {
   }
   onResize() {
     const w = window.innerWidth, h = window.innerHeight;
+    if (w < 8 || h < 8) return;
     this.renderer.setSize(w, h, false);
     this.post?.setSize(w, h);
     this.rig.setAspect(w / h);
@@ -145,7 +148,8 @@ export class Game {
   /* ---------------- 状态切换 ---------------- */
   startTitleScene() {
     this.state = 'title';
-    if (!this.world.house) this.world.generateNew(7);
+    this.rig.distGoal = 21;
+    if (!this.world.house || this.world.entities.size === 0) this.world.generateNew(7);
     this.rig.follow = false;
     this.controls.enabled = false;
     this.player.group.visible = false;
@@ -163,11 +167,13 @@ export class Game {
     this.fishMgr.clear();
     this.houseMode.load(null);
     this.beginPlay(true);
-    // 赠送小狗
+    // 赠送小狗和母鸡
     const [fi, fj] = this.world.doorFront();
+    P.silent = true;
     this.animals.add('dog', cx(fi) + 2, cz(fj) + 1.5, 0, false);
     this.animals.add('chicken', cx(fi) - 2, cz(fj) + 2, 0, false);
     this.animals.recount();
+    P.silent = false;
     this.sky.setTime(0.3);
     this.sky.setWeather('clear');
     this.save();
@@ -220,6 +226,7 @@ export class Game {
     this.player.group.visible = true;
     this.animals.setVisible(true);
     this.rig.follow = true;
+    this.rig.camera.clearViewOffset();
     const [fi, fj] = this.world.doorFront();
     this.player.teleport(cx(fi) + 0.5, cz(fj) + 1.2);
     this.player.farmer.setLook(P.look);
@@ -270,6 +277,33 @@ export class Game {
   }
   onEscape() {
     if (this.ui?.handleEscape?.()) return;
+  }
+  cycleTool(d) {
+    const i = TOOL_ORDER.indexOf(this.tool);
+    this.selectTool(TOOL_ORDER[(i + d + TOOL_ORDER.length) % TOOL_ORDER.length]);
+  }
+  /* 手柄:对角色正前方的格子使用当前工具 */
+  useToolInFront() {
+    if (this.mode !== 'farm' || this.tool === 'build') return;
+    const p = this.player;
+    const x = p.x + Math.sin(p.yawGoal) * 1.05, z = p.z + Math.cos(p.yawGoal) * 1.05;
+    const i = toCell(x), j = toCell(z);
+    if (p.queue.length < 2) p.queueAction({ tool: this.tool, i, j, item: { ...P.selected.seed } });
+  }
+  async screenshot() {
+    this.post.render(0);
+    const url = this.canvas.toDataURL('image/png');
+    try {
+      if (window.electronAPI?.saveScreenshot) {
+        const f = await window.electronAPI.saveScreenshot(url);
+        this.ui?.toast(f ? t('toast.shot', f) : t('toast.saveFail'), f ? 'good' : 'warn', 3500);
+      } else {
+        const a = document.createElement('a');
+        a.href = url; a.download = `happy-farm-${Date.now()}.png`; a.click();
+        this.ui?.toast(t('toast.shot2'), 'good');
+      }
+    } catch (e) { console.error(e); }
+    this.audio.sfx('open');
   }
   interactNearest() {
     // 最近的动物或房门
@@ -322,11 +356,14 @@ export class Game {
 
     if (this.state === 'title') {
       this.titleAngle += dt * 0.06;
-      this.rig.yawGoal = this.titleAngle + 0.7; this.rig.yaw = this.rig.yawGoal;
-      this.rig.pitchGoal = 0.62; this.rig.pitch = 0.62;
-      this.rig.distGoal = 27; this.rig.dist = 27;
-      this.rig.follow = false; this.rig.goal.set(0, 0.5, 3); this.rig.target.copy(this.rig.goal);
+      this.rig.yawGoal = 0.55 + Math.sin(this.titleAngle * 1.3) * 0.5; this.rig.yaw = this.rig.yawGoal;
+      this.rig.pitchGoal = 0.5; this.rig.pitch = 0.5;
+      this.rig.distGoal = 21; this.rig.dist = 21;
+      this.rig.follow = false; this.rig.goal.set(-2.5, 1.2, -1.5); this.rig.target.copy(this.rig.goal);
       this.rig.update(dt, null);
+      // 把画面整体上移,给下方 Logo 和菜单留位置
+      const H = window.innerHeight, Wd = window.innerWidth;
+      this.rig.camera.setViewOffset(Wd, H, 0, H * 0.2, Wd, H);
     }
     const w = this.world;
     if (this.state === 'play' && !this.paused) {
@@ -339,11 +376,13 @@ export class Game {
       this.fishMgr.update(dt);
       this.fishing.update(dt);
       this.rig.update(dt, this.player);
+      this.playerLight.position.set(this.player.x, 2.6, this.player.z + 0.2);
+      this.playerLight.intensity = 6.5 * sky.night * (1 - sky.rain * 0.3);
       P.playSeconds += dt;
       this.autosaveT += dt;
       if (this.autosaveT > 45) { this.autosaveT = 0; this.save(); }
     } else if (this.state === 'title') {
-      w.update(dt * 0.0);
+      w.update(dt);
       w.fxTick(dt);
       this.fishMgr.update(dt);
     } else if (this.state === 'play' && this.paused) {

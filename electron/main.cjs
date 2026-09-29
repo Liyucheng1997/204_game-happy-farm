@@ -1,0 +1,127 @@
+/* ============================================================
+   Electron 主进程:窗口 / 自定义协议 / 存档文件 / Steamworks
+   开发运行:  npm start          (无 Steam 客户端时自动降级)
+   ============================================================ */
+const { app, BrowserWindow, protocol, ipcMain, Menu, shell, globalShortcut, dialog } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+app.setName('HappyFarmTogether');
+const ROOT = path.join(__dirname, '..');
+const isDev = !app.isPackaged;
+const SMOKE = process.argv.includes('--smoke');           // 自检模式:加载后自动退出并输出结果
+
+/* ---------- Steamworks(可选) ---------- */
+let steam = null;
+let steamName = null;
+function initSteam() {
+  try {
+    const steamworks = require('steamworks.js');
+    // 正式发布后,把 steam/steam_appid.txt 的 AppID 换成你的;开发期使用 480(Spacewar)
+    let appId = 480;
+    try { appId = parseInt(fs.readFileSync(path.join(ROOT, 'steam_appid.txt'), 'utf8').trim(), 10) || 480; } catch (e) {}
+    steam = steamworks.init(appId);
+    steamName = steam.localplayer.getName();
+    try { steamworks.electronEnableSteamOverlay(); } catch (e) {}
+    console.log('[steam] initialized as', steamName);
+  } catch (e) {
+    steam = null;
+    console.log('[steam] not available:', e.message.split('\n')[0]);
+  }
+}
+// Steam 覆盖层需要这两个开关
+app.commandLine.appendSwitch('in-process-gpu');
+app.commandLine.appendSwitch('disable-direct-composition');
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+/* ---------- 自定义协议 app://game/ —— 让 ES 模块在离线包里也能正常加载 ---------- */
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
+function registerAppProtocol() {
+  protocol.handle('app', (req) => {
+    try {
+      const u = new URL(req.url);
+      let p = decodeURIComponent(u.pathname);
+      if (p === '/' || p === '') p = '/index.html';
+      const file = path.normalize(path.join(ROOT, p));
+      if (!file.startsWith(ROOT)) return new Response('forbidden', { status: 403 });
+      const data = fs.readFileSync(file);
+      return new Response(data, { headers: { 'content-type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' } });
+    } catch (e) {
+      return new Response('not found', { status: 404 });
+    }
+  });
+}
+
+/* ---------- 存档(userData/savegame.json,可配置 Steam 云同步) ---------- */
+const saveDir = () => app.getPath('userData');
+const savePath = () => path.join(saveDir(), 'savegame.json');
+function atomicWrite(file, text) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, text, 'utf8');
+  if (fs.existsSync(file)) { try { fs.copyFileSync(file, file + '.bak'); } catch (e) {} }
+  fs.renameSync(tmp, file);
+}
+ipcMain.handle('save:write', (e, json) => { try { fs.mkdirSync(saveDir(), { recursive: true }); atomicWrite(savePath(), json); return true; } catch (err) { console.error(err); return false; } });
+ipcMain.handle('save:read', () => {
+  for (const f of [savePath(), savePath() + '.bak']) { try { if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); } catch (e) {} }
+  return null;
+});
+ipcMain.handle('save:delete', () => { for (const f of [savePath(), savePath() + '.bak']) { try { fs.unlinkSync(f); } catch (e) {} } return true; });
+ipcMain.on('app:quit', () => app.quit());
+ipcMain.on('app:fullscreen', () => { const w = BrowserWindow.getFocusedWindow(); if (w) w.setFullScreen(!w.isFullScreen()); });
+ipcMain.handle('shot:save', (e, dataUrl) => {
+  try {
+    const dir = path.join(app.getPath('pictures'), 'HappyFarmTogether');
+    fs.mkdirSync(dir, { recursive: true });
+    const name = `farm-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+    fs.writeFileSync(path.join(dir, name), Buffer.from(dataUrl.split(',')[1], 'base64'));
+    return path.join(dir, name);
+  } catch (err) { console.error(err); return null; }
+});
+ipcMain.on('steam:unlock', (e, name) => { try { steam?.achievement.activate(name); } catch (err) {} });
+ipcMain.handle('steam:info', () => ({ available: !!steam, name: steamName }));
+
+/* ---------- 窗口 ---------- */
+let win = null;
+function createWindow() {
+  const cfgFile = path.join(saveDir(), 'window.json');
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8')); } catch (e) {}
+  win = new BrowserWindow({
+    width: cfg.width || 1600, height: cfg.height || 900, minWidth: 960, minHeight: 540,
+    fullscreen: !!cfg.fullscreen && !SMOKE, backgroundColor: '#9ec8e8', title: '开心农场 · Happy Farm Together',
+    autoHideMenuBar: true, show: !SMOKE,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, sandbox: false },
+  });
+  Menu.setApplicationMenu(null);
+  win.loadURL('app://game/index.html');
+  win.on('close', () => {
+    try { fs.mkdirSync(saveDir(), { recursive: true }); const b = win.getNormalBounds(); fs.writeFileSync(cfgFile, JSON.stringify({ width: b.width, height: b.height, fullscreen: win.isFullScreen() })); } catch (e) {}
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('console-message', (e, level, msg) => { if (SMOKE || isDev) console.log(`[renderer:${level}]`, msg); });
+  if (SMOKE) {
+    win.webContents.on('did-finish-load', () => {
+      setTimeout(async () => {
+        try {
+          const r = await win.webContents.executeJavaScript('JSON.stringify({ready: document.body.classList.contains("ready"), err: document.getElementById("boot-error").textContent, gl: !!document.getElementById("game").getContext})');
+          console.log('[smoke]', r);
+        } catch (e) { console.log('[smoke] fail', e.message); }
+        app.quit();
+      }, 5000);
+    });
+  }
+}
+
+app.whenReady().then(() => {
+  initSteam();
+  registerAppProtocol();
+  createWindow();
+  globalShortcut.register('F11', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('window-all-closed', () => app.quit());

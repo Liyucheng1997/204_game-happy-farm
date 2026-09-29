@@ -29,7 +29,7 @@ export class Actions {
     const e = w.entityAt(i, j);
     switch (tool) {
       case 'hoe': return !e && !w.soil[n] && !w.floor[n];
-      case 'seed': return w.plantableFor(P.selected.seed, i, j);
+      case 'seed': return w.plantableFor(this._seed || P.selected.seed, i, j);
       case 'can': return (w.soil[n] || (e && ['crop', 'flower', 'tree'].includes(e.kind))) && w.wet[n] < WET_TIME * 0.6;
       case 'fert': return !!e && ['crop', 'flower', 'tree'].includes(e.kind) && !e.fert && !(e.kind !== 'tree' && cropStage(e) >= 3);
       case 'clear': return !!e && e.kind === 'wild';
@@ -52,6 +52,7 @@ export class Actions {
   /* 悬停预览:返回所有涉及格及其有效性 */
   preview(tool, i, j) {
     const w = this.ctx.world;
+    this._seed = P.selected.seed;
     if (tool === 'rod') {
       const e = w.entityAt(i, j);
       return [{ i, j, ok: !!e && e.kind === 'pond' }];
@@ -103,10 +104,12 @@ export class Actions {
         apply: () => { ctx.fishing.start(e, a.i, a.j); return { ok: true }; },
       };
     }
+    const seedItem = a.item || P.selected.seed;
+    this._seed = seedItem;
     const cells = this.cells(tool, a.i, a.j);
     if (!cells.length) {
       if (tool === 'seed' && inB(a.i, a.j) && w.owned[idx(a.i, a.j)] && !w.entityAt(a.i, a.j)) {
-        const it = P.selected.seed;
+        const it = seedItem;
         const need = it.kind === 'crop' ? 'toast.needSoil' : it.kind === 'tree' ? 'toast.needGrass' : null;
         if (need && ((it.kind === 'crop' && !w.soil[idx(a.i, a.j)]) || (it.kind === 'tree' && w.soil[idx(a.i, a.j)]))) ctx.ui?.toast(ctx.t(need), 'warn');
       }
@@ -119,7 +122,7 @@ export class Actions {
       case 'shovel':
         return { anim: 'swing', dur: 0.6, impact: 0.5, reach: 1.7, targetPos: target, apply: () => this.each(cells, (i, j) => w.shovel(i, j)) };
       case 'seed':
-        return { anim: 'plant', dur: tierDur(0.5), impact: 0.45, reach: 1.9, targetPos: target, apply: () => this.each(cells, (i, j) => w.plant(P.selected.seed, i, j)) };
+        return { anim: 'plant', dur: tierDur(0.5), impact: 0.45, reach: 1.9, targetPos: target, apply: () => this.each(cells, (i, j) => w.plant(seedItem, i, j)) };
       case 'fert':
         return { anim: 'plant', dur: tierDur(0.5), impact: 0.45, reach: 1.9, targetPos: target, apply: () => this.each(cells, (i, j) => w.fertilize(i, j)) };
       case 'can':

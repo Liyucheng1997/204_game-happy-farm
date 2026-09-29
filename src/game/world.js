@@ -649,6 +649,7 @@ export class World {
         e._pop = 0.35;
       } else {
         this.removeEntity(e);
+        if (this.ctx.autoReplant && e.kind === 'crop') this.plant({ kind: 'crop', id: e.type }, e.x, e.z);
       }
       this.dirtyEntities = true;
       this.dirtyGround = true;
@@ -969,6 +970,7 @@ export class World {
   /* 气泡提示 */
   showBubbles(bubbles, near) {
     for (const e of this.entities.values()) {
+      if (!this.owned[idx(e.x, e.z)]) continue;
       const [x, z] = this.center(e);
       const k = 'e' + e.id;
       if (e.kind === 'crop' || e.kind === 'flower') {

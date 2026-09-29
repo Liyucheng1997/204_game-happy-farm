@@ -41,7 +41,7 @@ void main(){
     rad = length(vLocal.xz);
     depth = (1.0 - rad) * 0.5;
     if (rad > 1.0) discard;
-    edge = smoothstep(0.86, 0.985, rad + sin(uTime * 1.5 + vWorld.x * 3.0 + vWorld.z * 2.0) * 0.012);
+    edge = smoothstep(0.9, 0.99, rad + sin(uTime * 1.5 + vWorld.x * 3.0 + vWorld.z * 2.0) * 0.012);
   }
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 N = waveN(vWorld.xz, uTime);
@@ -50,13 +50,13 @@ void main(){
   float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
   col = mix(col, uSky, fres * 0.75);
   vec3 H = normalize(uSunDir + V);
-  float spec = pow(max(dot(N, H), 0.0), 220.0) * step(0.0, uSunDir.y);
+  float spec = pow(max(dot(N, H), 0.0), 700.0) * step(0.0, uSunDir.y);
   col *= uAmb;
-  col += uSunColor * spec * 1.8;
+  col += uSunColor * spec * 1.4;
   // 涟漪高光(小碎闪)
-  float sp2 = pow(max(dot(N, H), 0.0), 40.0) * 0.12 * step(0.0, uSunDir.y);
+  float sp2 = pow(max(dot(N, H), 0.0), 90.0) * 0.05 * step(0.0, uSunDir.y);
   col += uSunColor * sp2;
-  col = mix(col, vec3(1.0) * (0.75 + 0.25 * uAmb), edge * 0.85);
+  col = mix(col, vec3(1.0) * (0.75 + 0.25 * uAmb), edge * 0.7);
   float alpha = mix(uMode == 0 ? 0.55 : 0.62, uMode == 0 ? 0.94 : 0.9, dk);
   alpha = max(alpha, edge * 0.9);
   float fd = 1.0 - exp(-uFogDensity * uFogDensity * vDepthFog * vDepthFog);
@@ -76,7 +76,7 @@ export class Water {
     this.scene = scene;
     this.u = {
       uTime: U.uTime, uHeight: { value: terrain.heightTex }, uExt: { value: EXT }, uWaterY: { value: LAKE_Y },
-      uShallow: { value: new THREE.Color(0x4fc9c4) }, uDeep: { value: new THREE.Color(0x1d6a9e) },
+      uShallow: { value: new THREE.Color(0x3fbfc0) }, uDeep: { value: new THREE.Color(0x1a7aa8) },
       uSky: { value: new THREE.Color(0xbfe0f8) }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
       uSunColor: { value: new THREE.Color(0xffffff) }, uAmb: { value: new THREE.Color(1, 1, 1) },
       uFogColor: { value: new THREE.Color(0xcfe4f4) }, uFogDensity: { value: 0.007 },

@@ -1,16 +1,85 @@
 {
   "name": "happy-farm-together",
-  "version": "1.0.0",
-  "description": "开心农场 - 程序化 3D 农场模拟游戏 (Three.js + Electron + Steam)",
-  "main": "electron/main.js",
+  "version": "2.0.0",
+  "description": "开心农场 Happy Farm Together - 程序化 3D 农场模拟游戏 (Three.js + Electron + Steam)",
+  "main": "electron/main.cjs",
   "private": true,
   "scripts": {
     "start": "electron .",
     "serve": "node tools/serve.cjs",
-    "vendor": "node tools/vendor.cjs"
+    "vendor": "node tools/vendor.cjs",
+    "smoke": "electron . --smoke",
+    "pack": "electron-builder --dir",
+    "dist:win": "electron-builder --win dir",
+    "dist:linux": "electron-builder --linux dir"
   },
   "dependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "electron": "^44.4.5",
+    "electron-builder": "^26.15.3",
     "three": "^0.186.1"
   },
-  "type": "module"
+  "author": "Liyucheng1997",
+  "license": "UNLICENSED",
+  "build": {
+    "appId": "com.liyucheng.happyfarmtogether",
+    "productName": "HappyFarmTogether",
+    "copyright": "Copyright © Liyucheng1997",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "src/**",
+      "styles/**",
+      "vendor/**",
+      "index.html",
+      "package.json",
+      "steam_appid.txt"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/*.node",
+      "**/steamworks.js/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.games",
+      "icon": "build/icon.png"
+    }
+  }
 }

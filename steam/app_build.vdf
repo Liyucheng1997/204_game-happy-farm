@@ -1,0 +1,20 @@
+"AppBuild"
+{
+	"AppID" "YOUR_APP_ID"
+	"Desc" "Happy Farm Together build"
+	"BuildOutput" "..\steam\output\"
+	"ContentRoot" "..\release\win-unpacked\"
+	"SetLive" ""
+	"Depots"
+	{
+		"YOUR_DEPOT_ID"
+		{
+			"FileMapping"
+			{
+				"LocalPath" "*"
+				"DepotPath" "."
+				"recursive" "1"
+			}
+		}
+	}
+}

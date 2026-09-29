@@ -63,7 +63,7 @@ export class Controls {
     if (down) {
       if (this.keys.has(k) && !['arrowup', 'arrowdown'].includes(k)) { /* 重复 */ }
       this.keys.add(k);
-      if (!this.enabled) { if (k === 'escape') this.ctx.onEscape?.(); return; }
+      if (!this.enabled) { if (k === 'escape') this.ctx.onEscape?.(); else if (k === 'f12') this.ctx.screenshot?.(); return; }
       if (k >= '1' && k <= '9' && !e.ctrlKey && !e.altKey) this.ctx.selectTool(TOOL_ORDER[+k - 1]);
       else if (k === 'escape') this.ctx.onEscape?.();
       else if (k === 'b') this.ctx.selectTool('build');
@@ -73,6 +73,7 @@ export class Controls {
       else if (k === 'f') this.ctx.interactNearest?.();
       else if (k === ' ') { this.ctx.rig.recenter(); e.preventDefault(); }
       else if (k === 'h' && e.shiftKey) this.ctx.ui?.toggleHud();
+      else if (k === 'f12') this.ctx.screenshot?.();
       else if (k === 'r') { this.ctx.build?.rotate?.(); if (this.ctx.mode === 'house') this.ctx.houseMode.rotate(); }
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
     } else this.keys.delete(k);
@@ -88,11 +89,48 @@ export class Controls {
     const rig = this.ctx.rig;
     if (k.has('q')) rig.rotate(-0.028, 0);
     if (k.has('e')) rig.rotate(0.028, 0);
+    const gp = this.gamepad();
+    if (gp) {
+      const dz = (v) => (Math.abs(v) < 0.18 ? 0 : v);
+      f += -dz(gp.axes[1] || 0); r += dz(gp.axes[0] || 0);
+      const rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+      if (rx || ry) rig.rotate(rx * 0.045, ry * 0.02);
+      const lt = gp.buttons[6]?.value || 0, rt = gp.buttons[7]?.value || 0;
+      if (lt || rt) rig.zoom((lt - rt) * 12);
+    }
     if (!f && !r) return { x: 0, z: 0 };
     const fw = rig.forward(_f), rt = rig.right(_r);
     return { x: fw.x * f + rt.x * r, z: fw.z * f + rt.z * r };
   }
-  get sprint() { return this.keys.has('shift'); }
+  get sprint() { const gp = this.gamepad(); return this.keys.has('shift') || !!(gp && gp.buttons[10]?.pressed); }
+  gamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const p of pads) if (p && p.connected) return p;
+    return null;
+  }
+  /* 手柄按键(边沿触发) */
+  pollGamepad() {
+    const gp = this.gamepad();
+    if (!gp) return;
+    const prev = this._gpPrev || [];
+    const down = (i) => gp.buttons[i]?.pressed && !prev[i];
+    const ctx = this.ctx;
+    if (down(9)) ctx.onEscape?.();
+    if (this.enabled) {
+      if (down(4)) ctx.cycleTool?.(-1);
+      if (down(5)) ctx.cycleTool?.(1);
+      if (down(3)) ctx.selectTool('build');
+      if (down(2)) ctx.interactNearest?.();
+      if (down(0)) ctx.useToolInFront?.();
+      if (down(1)) ctx.selectTool('hand');
+      if (down(8)) ctx.ui?.togglePanel('quests');
+      if (down(12)) ctx.rig.zoom(-160);
+      if (down(13)) ctx.rig.zoom(160);
+      if (gp.buttons[0]?.pressed && this._gpHold > 0.35) ctx.useToolInFront?.();
+    }
+    this._gpHold = gp.buttons[0]?.pressed ? (this._gpHold || 0) + 1 / 60 : 0;
+    this._gpPrev = gp.buttons.map((b) => b.pressed);
+  }
 
   setMouse(e) {
     const r = this.dom.getBoundingClientRect();
@@ -205,10 +243,11 @@ export class Controls {
     ctx.player.cancelAuto?.call(ctx.player);
     this.painting = true;
     this.lastPaint = `${h.i},${h.j}`;
-    ctx.player.queueAction({ tool, i: h.i, j: h.j });
+    ctx.player.queueAction({ tool, i: h.i, j: h.j, item: { ...P.selected.seed } });
   }
 
   update(dt) {
+    this.pollGamepad();
     if (!this.enabled) { this.cursor.hide(); return; }
     // UI 上方时不拾取
     if (this.mouse.overUI) { this.cursor.hide(); return; }
@@ -222,7 +261,7 @@ export class Controls {
       const key = `${h.i},${h.j}`;
       if (key !== this.lastPaint && ctx.world.owned[idx(h.i, h.j)] && ctx.tool !== 'build' && !this.hoverAnimal) {
         this.lastPaint = key;
-        ctx.player.queueAction({ tool: ctx.tool, i: h.i, j: h.j });
+        ctx.player.queueAction({ tool: ctx.tool, i: h.i, j: h.j, item: { ...P.selected.seed } });
       }
     }
     // 悬停高亮
@@ -233,10 +272,18 @@ export class Controls {
       else if (!w.owned[idx(h.i, h.j)]) {
         const [px, pz] = w.parcelOf(h.i, h.j);
         list = [];
-        for (let j = pz * PARCEL; j < (pz + 1) * PARCEL; j++) for (let i = px * PARCEL; i < (px + 1) * PARCEL; i++) list.push({ i, j, ok: w.parcelBuyable(px, pz), buy: true });
+        for (let j = pz * PARCEL; j < (pz + 1) * PARCEL; j++) for (let i = px * PARCEL; i < (px + 1) * PARCEL; i++) {
+          const edge = i === px * PARCEL || j === pz * PARCEL || i === (px + 1) * PARCEL - 1 || j === (pz + 1) * PARCEL - 1;
+          if (edge) list.push({ i, j, ok: w.parcelBuyable(px, pz), buy: true });
+        }
       } else list = ctx.actions.preview(ctx.tool === 'build' ? 'hand' : ctx.tool, h.i, h.j);
       this.cursor.show(list, this.hoverAnimal);
-    } else this.cursor.hide();
+      // 悬停信息
+      if (!this.mouse.left && !this.mouse.right) {
+        if (this.hoverAnimal) ctx.ui?.setInfo({ kind: 'animal', a: this.hoverAnimal }, this.mouse.px, this.mouse.py);
+        else ctx.ui?.setInfo(ctx.world.owned[idx(h.i, h.j)] ? { kind: 'entity', e: ctx.world.entityAt(h.i, h.j), i: h.i, j: h.j } : null, this.mouse.px, this.mouse.py);
+      } else ctx.ui?.setInfo(null);
+    } else { this.cursor.hide(); ctx.ui?.setInfo(null); }
     this.cursor.update(dt);
   }
 }

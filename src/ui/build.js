@@ -47,6 +47,7 @@ export class BuildMode {
   }
   close() {
     if (!this.active) return;
+    this.restoreMoved();
     this.active = false;
     this.item = null;
     this.ghost.visible = false;
