@@ -1,6 +1,6 @@
 {
   "name": "happy-farm-life",
-  "version": "2.0.0",
+  "version": "1.1.0",
   "description": "开心农场 Happy Farm Life - 程序化 3D 农场模拟游戏 (Three.js + Electron + Steam)",
   "main": "electron/main.cjs",
   "private": true,

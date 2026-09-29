@@ -69,6 +69,9 @@ button { font-family: inherit; }
 .badge-dot { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--red); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; padding: 0 4px; animation: bounce 1.2s infinite; }
 @keyframes bounce { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
 @keyframes popin { 0% { transform: scale(.6); opacity: 0 } 60% { transform: scale(1.06); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes popinC { 0% { transform: translate(-50%, -50%) scale(.6); opacity: 0 } 60% { transform: translate(-50%, -50%) scale(1.05); opacity: 1 } 100% { transform: translate(-50%, -50%) scale(1) } }
+@keyframes popinB { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0 } 60% { transform: translate(-50%, 0) scale(1.06); opacity: 1 } 100% { transform: translate(-50%, 0) scale(1) } }
+@keyframes popinY { 0% { transform: translateY(-50%) scale(.6); opacity: 0 } 60% { transform: translateY(-50%) scale(1.05); opacity: 1 } 100% { transform: translateY(-50%) scale(1) } }
 @keyframes fadein { from { opacity: 0 } to { opacity: 1 } }
 @keyframes slidein { from { transform: translateX(120%); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes shine { 0% { left: -60% } 100% { left: 160% } }
@@ -186,7 +189,7 @@ button { font-family: inherit; }
 #modal-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
 .scrim { position: absolute; inset: 0; background: rgba(20, 30, 40, .45); backdrop-filter: blur(3px); pointer-events: auto; animation: fadein .2s; }
 .panel {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; animation: popin .25s;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; animation: popinC .25s;
   width: min(980px, 94vw); max-height: 88vh; display: flex; flex-direction: column;
   background: linear-gradient(#fffaf0, #f7ead0); border: 5px solid var(--wood-d); border-radius: 22px; box-shadow: var(--shadow); color: var(--ink);
 }
@@ -258,7 +261,7 @@ hr.sep { border: 0; border-top: 3px dashed var(--cream3); margin: 14px 0; }
 kbd { background: #fff; border: 2px solid var(--wood); border-bottom-width: 4px; border-radius: 7px; padding: 0 7px; font-weight: 900; font-family: inherit; font-size: 13px; min-width: 24px; text-align: center; }
 
 /* 升级横幅 / 成就 / 捕获 */
-.banner { position: fixed; left: 50%; top: 22%; transform: translate(-50%, 0); z-index: 70; pointer-events: none; text-align: center; animation: popin .5s; }
+.banner { position: fixed; left: 50%; top: 22%; transform: translate(-50%, 0); z-index: 70; pointer-events: none; text-align: center; animation: popinB .5s; }
 .banner .big { font-size: 64px; font-weight: 900; color: #fff; -webkit-text-stroke: 3px #7a4a00; paint-order: stroke fill; text-shadow: 0 6px 0 #7a4a00, 0 10px 24px rgba(0, 0, 0, .5); letter-spacing: 2px; }
 .banner .sub { font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.7); margin-top: 4px; }
 .banner .unlocks { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; max-width: 700px; }
@@ -270,14 +273,14 @@ kbd { background: #fff; border: 2px solid var(--wood); border-bottom-width: 4px;
 .ach-toast .tr .ic { width: 28px; height: 28px; }
 .ach-toast small { color: var(--gold-d); font-weight: 900; text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
 .ach-toast b { display: block; font-size: 17px; } .ach-toast .d { font-size: 12.5px; color: var(--ink-l); }
-.catch-card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 72; text-align: center; padding: 18px 34px 20px; min-width: 300px; background: linear-gradient(#fffdf0, #f7e9c0); border: 5px solid var(--gold-d); border-radius: 26px; box-shadow: var(--shadow), 0 0 60px rgba(255, 220, 90, .6); animation: popin .4s; pointer-events: none; }
+.catch-card { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 72; text-align: center; padding: 18px 34px 20px; min-width: 300px; background: linear-gradient(#fffdf0, #f7e9c0); border: 5px solid var(--gold-d); border-radius: 26px; box-shadow: var(--shadow), 0 0 60px rgba(255, 220, 90, .6); animation: popinC .4s; pointer-events: none; }
 .catch-card img { width: 170px; height: 130px; object-fit: contain; filter: drop-shadow(0 6px 4px rgba(0,0,0,.3)); }
 .catch-card h3 { margin: 4px 0; font-size: 26px; font-weight: 900; } .catch-card .new { display: inline-block; background: var(--red); color: #fff; font-weight: 900; padding: 1px 12px; border-radius: 12px; font-size: 14px; animation: bounce 1s infinite; }
 .catch-card .cc { font-size: 22px; font-weight: 900; color: #a06a00; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; }
 .catch-card.out { opacity: 0; transition: .5s; }
 
 /* 钓鱼小游戏 */
-#fishing-ui { position: fixed; right: 12%; top: 50%; transform: translateY(-50%); z-index: 45; display: flex; gap: 12px; align-items: stretch; height: 320px; pointer-events: none; animation: popin .3s; }
+#fishing-ui { position: fixed; right: 12%; top: 50%; transform: translateY(-50%); z-index: 45; display: flex; gap: 12px; align-items: stretch; height: 320px; pointer-events: none; animation: popinY .3s; }
 .fg-bar { position: relative; width: 56px; border-radius: 28px; background: linear-gradient(#3a98d8, #1e6aa8); border: 5px solid var(--wood-d); box-shadow: 0 5px 0 #4a2a0c, 0 10px 20px rgba(0,0,0,.4); overflow: hidden; }
 .fg-zone { position: absolute; left: 3px; right: 3px; bottom: 30%; height: 30%; background: rgba(140, 240, 100, .75); border: 3px solid #d8ffb8; border-radius: 22px; box-shadow: 0 0 14px rgba(160, 255, 100, .8); }
 .fg-fish { position: absolute; left: 50%; bottom: 50%; width: 34px; height: 24px; margin-left: -17px; transition: filter .1s; }

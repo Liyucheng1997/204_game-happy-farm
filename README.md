@@ -4,7 +4,20 @@
 
 > **所有 3D 模型、纹理、特效和音频都由代码程序化生成**——仓库里没有任何美术/音频素材文件(没有 png、fbx、glb、mp3)。
 
+🎮 **在线试玩 / Play online:** https://liyucheng1997.github.io/204_game-happy-farm/
+
 技术栈:**Three.js**(渲染)+ **原生 ES Module**(无需打包器)+ **Electron**(桌面壳)+ **steamworks.js**(Steam 成就/覆盖层)。
+
+---
+
+## 更新日志
+
+**v1.1.0**
+- 新增:游戏中 `Esc` 菜单 →“更换形象”,可随时修改农夫外观(确认后自动存档)
+- 存档失败时会给出提示;Electron 自检(`npm run smoke`)覆盖新建农场与更换形象流程,失败时返回非零退出码
+- 修复:弹窗/横幅/钓鱼界面弹出动画的位置跳动;角色预览关闭时释放 WebGL 上下文与几何体
+
+**v1.0.0** — 首个 3D 版本(Three.js 程序化农场模拟)
 
 ---
 
@@ -56,6 +69,8 @@ npm start
 | `B` 建造 · `T` 商店 · `J` 任务 · `K` 图鉴 · `F` 与附近互动 · `R` 旋转物件 · `Space` 镜头回中 | |
 | `Shift+H` 隐藏界面 · `F12` 截图 · `Esc` 菜单 | |
 
+游戏中打开 `Esc` 菜单，选择“更换形象”可修改农夫外观；确认后会自动存档。
+
 手柄:左摇杆移动、右摇杆转镜头、LT/RT 缩放、A 使用工具、B 换回手、X 互动、Y 建造、LB/RB 切换工具、Start 菜单。
 
 ## 项目结构
@@ -99,5 +114,7 @@ node tools/serve.cjs 8194 # or in a browser at http://localhost:8194
 ```
 
 Controls: WASD move · LMB use tool (hold & drag) · RMB drag / Q E rotate · wheel zoom · 1–9 tools · B build · T shop · J quests · K album · F interact · F12 screenshot · Esc menu.
+
+Use **Change look** in the Esc menu to edit your farmer; applying the change saves it automatically.
 
 See [STEAM.md](STEAM.md) for packaging and the Steam release checklist.

@@ -258,9 +258,10 @@ export class Game {
     };
   }
   async save(silent = true) {
-    if (this.state !== 'play') return;
+    if (this.state !== 'play') return false;
     const ok = await writeSave(this.serialize());
     if (!silent) this.ui?.toast(ok ? t('toast.saved') : t('toast.saveFail'), ok ? 'good' : 'warn');
+    return ok;
   }
   saveSync() {
     try { localStorage.setItem('happyfarm-save-v3', JSON.stringify(this.serialize())); } catch (e) {}

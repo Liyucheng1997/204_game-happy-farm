@@ -7,7 +7,9 @@ export const hasElectron = () => typeof window !== 'undefined' && !!window.elect
 export async function writeSave(obj) {
   const json = JSON.stringify(obj);
   try {
-    if (hasElectron()) await window.electronAPI.saveGame(json);
+    if (hasElectron()) {
+      if (!(await window.electronAPI.saveGame(json))) return false;
+    }
     else {
       const prev = localStorage.getItem(KEY);
       if (prev) localStorage.setItem(BAK, prev);

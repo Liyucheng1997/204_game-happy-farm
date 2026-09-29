@@ -287,6 +287,7 @@ export class Panels {
         const add = (label, ic, cls, fn) => { const b = el('button', 'btn ' + cls, `${icon(ic)} ${label}`); b.style.minWidth = '280px'; b.addEventListener('click', fn); menu.appendChild(b); };
         add(t('pause.resume'), 'left', '', () => api.close());
         add(t('pause.save'), 'save', 'blue', async () => { await game.save(false); });
+        add(t('creator.edit'), 'home', 'ghost', () => { api.close(); this.ui.title.creator(true); });
         add(t('pause.settings'), 'gear', 'ghost', () => { api.close(); this.settings(); });
         add(t('pause.help'), 'book', 'ghost', () => { api.close(); this.help(); });
         add(t('pause.title2'), 'home', 'gold', async () => { await game.save(); api.close(); game.returnToTitle(); });
@@ -335,7 +336,7 @@ export class Panels {
       render: (body) => {
         body.innerHTML = `<div style="text-align:center;line-height:1.9">
           <div style="font-size:26px;font-weight:900;color:var(--wood-d)">${t('default.gameName')}</div>
-          <div class="muted" style="margin-bottom:14px">v2.0</div>
+          <div class="muted" style="margin-bottom:14px">v1.1</div>
           <div><b>${t('credits.made')}</b><br>Liyucheng1997</div><hr class="sep">
           <div>${t('credits.procedural')}</div><hr class="sep">
           <div class="muted" style="font-size:13px">Three.js (MIT) · Electron (MIT) · steamworks.js (MIT)</div></div>`;

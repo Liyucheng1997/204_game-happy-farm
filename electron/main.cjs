@@ -107,20 +107,44 @@ function createWindow() {
   if (SMOKE) {
     win.webContents.on('did-finish-load', () => {
       setTimeout(async () => {
+        let failed = false;
         try {
           const r = await win.webContents.executeJavaScript('JSON.stringify({ready: document.body.classList.contains("ready"), err: document.getElementById("boot-error").textContent, gl: !!document.getElementById("game").getContext})');
           console.log('[smoke]', r);
+          const boot = JSON.parse(r);
+          if (!boot.ready || boot.err || !boot.gl) throw new Error('game did not boot');
           const r2 = await win.webContents.executeJavaScript(`(async () => {
-            await game.newGame({ name: 'SmokeFarm', look: { skin: 1, hairStyle: 0, hairColor: 0, outfit: 0, hat: 0 } });
+            game.ui.title.creator();
+            const name = document.querySelector('#cn-name');
+            name.value = 'SmokeFarm';
+            name.dispatchEvent(new Event('input', { bubbles: true }));
+            game.ui.modalStack.at(-1).panel.querySelector('.panel-foot button').click();
+            for (let i = 0; i < 20 && game.state !== 'play'; i++) await new Promise(resolve => setTimeout(resolve, 100));
+            if (game.state !== 'play') throw new Error('new game button did not start the farm');
             await game.save();
             const j = await window.electronAPI.loadGame();
             const d = JSON.parse(j);
             for (let i = 0; i < 120; i++) game.tick(1 / 60);
-            return JSON.stringify({ savedName: d.player.farmName, entities: d.world.entities.length, bytes: j.length, state: game.state });
+            game.ui.title.creator(true);
+            document.querySelectorAll('#sw-skin .sw')[3].click();
+            game.ui.modalStack.at(-1).close();
+            if (game.player.farmer.look.skin !== 1) throw new Error('cancel changed the farmer');
+            game.ui.title.creator(true);
+            document.querySelectorAll('#sw-skin .sw')[3].click();
+            document.querySelectorAll('#sw-outfit .sw')[2].click();
+            game.ui.modalStack.at(-1).panel.querySelector('.panel-foot button').click();
+            let edited;
+            for (let i = 0; i < 20; i++) {
+              edited = JSON.parse(await window.electronAPI.loadGame());
+              if (edited.player.look.skin === 3 && edited.player.look.outfit === 2) break;
+              await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            if (edited.player.look.skin !== 3 || edited.player.look.outfit !== 2 || game.player.farmer.look.skin !== 3) throw new Error('edited look was not applied and saved');
+            return JSON.stringify({ savedName: d.player.farmName, entities: d.world.entities.length, bytes: j.length, state: game.state, editedLook: edited.player.look });
           })()`);
           console.log('[smoke-save]', r2);
-        } catch (e) { console.log('[smoke] fail', e.message); }
-        app.quit();
+        } catch (e) { failed = true; console.error('[smoke] fail', e); }
+        app.exit(failed ? 1 : 0);
       }, 5000);
     });
   }

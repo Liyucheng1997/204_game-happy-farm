@@ -345,6 +345,7 @@ export class Farmer {
 
   dispose() {
     this.group.traverse((o) => { if (o.isMesh && o.userData.own) o.geometry.dispose(); });
+    this.torsoMesh?.geometry.dispose();
   }
 }
 

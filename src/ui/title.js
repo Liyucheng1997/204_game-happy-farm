@@ -5,6 +5,7 @@ import { t, nm, getLang, setLang } from './i18n.js';
 import { icon } from './svg.js';
 import { readSave, hasElectron } from '../game/save.js';
 import { el } from '../core/util.js';
+import { P } from '../game/state.js';
 
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
@@ -26,12 +27,11 @@ export class TitleUI {
       <div class="corner"></div>
       <div class="logo"><div class="l1"><span>开</span><span>心</span><span>农</span><span>场</span></div><div class="l2">HAPPY FARM LIFE</div></div>
       <div class="menu"></div>
-      <div class="title-foot">v1.0 · ${t('title.foot')}</div>`;
+      <div class="title-foot">v1.1 · ${t('title.foot')}</div>`;
     if (getLang() === 'en') {
       root.querySelector('.l1').innerHTML = '<span>H</span><span>a</span><span>p</span><span>p</span><span>y</span> <span>F</span><span>a</span><span>r</span><span>m</span>';
       root.querySelector('.l2').textContent = 'A COZY 3D FARMING SIM';
     }
-    root.querySelector('.title-foot').textContent = `v2.0 · ${t('title.foot')}`;
     const menu = root.querySelector('.menu');
     const add = (label, ic, cls, fn) => { const b = el('button', 'btn lg ' + cls, `${icon(ic)} ${label}`); b.addEventListener('click', () => { game.audio.resume(); game.audio.sfx('click'); fn(); }); menu.appendChild(b); return b; };
     if (d) {
@@ -65,17 +65,17 @@ export class TitleUI {
   }
 
   /* ---------------- 角色创建 ---------------- */
-  creator() {
+  creator(edit = false) {
     const game = this.game, ui = this.ui;
-    const look = { ...DEFAULT_LOOK };
+    const look = edit ? { ...P.look } : { ...DEFAULT_LOOK };
     let farmName = t('default.farmName');
     let stopPreview = null;
     const api = ui.modal({
-      id: 'creator', title: t('creator.title'), icon: 'home', cls: 'mid', modalLock: false,
+      id: 'creator', title: edit ? t('creator.edit') : t('creator.title'), icon: 'home', cls: 'mid', modalLock: false,
       onClose: () => stopPreview?.(),
       render: (body, tab, ap) => {
         body.innerHTML = `<div class="creator"><div class="preview-box"><canvas></canvas></div><div class="opts">
-          <div class="field"><label>${t('creator.farmName')}</label><input type="text" maxlength="14" value="${farmName}" id="cn-name"></div>
+          ${edit ? '' : `<div class="field"><label>${t('creator.farmName')}</label><input type="text" maxlength="14" value="${farmName}" id="cn-name"></div>`}
           <div class="field"><label>${t('creator.skin')}</label><div class="swatches" id="sw-skin"></div></div>
           <div class="field"><label>${t('creator.hair')}</label><div class="stepper" id="st-hair"></div></div>
           <div class="field"><label>${t('creator.hairColor')}</label><div class="swatches" id="sw-hairc"></div></div>
@@ -111,7 +111,7 @@ export class TitleUI {
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
-        stopPreview = () => { run = false; renderer.dispose(); farmer.dispose(); };
+        stopPreview = () => { run = false; renderer.dispose(); renderer.forceContextLoss(); farmer.dispose(); };
         const apply = () => farmer.setLook(look);
         const swatch = (sel, list, key) => {
           const box = body.querySelector(sel);
@@ -134,13 +134,21 @@ export class TitleUI {
         stepper('#st-hair', 'hairStyle', 4, (i) => t('hair.' + i));
         stepper('#st-hat', 'hat', 5, (i) => t('hat.' + i));
         const nm2 = body.querySelector('#cn-name');
-        nm2.addEventListener('input', () => (farmName = nm2.value));
-        nm2.addEventListener('keydown', (e) => e.stopPropagation());
-        // 底部开始按钮
-        const foot = el('div', 'row');
-        foot.style.cssText = 'justify-content:flex-end;margin-top:16px';
-        const go = el('button', 'btn gold lg', `${icon('right')} ${t('creator.start')}`);
-        go.addEventListener('click', () => {
+        if (nm2) {
+          nm2.addEventListener('input', () => (farmName = nm2.value));
+          nm2.addEventListener('keydown', (e) => e.stopPropagation());
+        }
+      },
+      foot: (foot, ap) => {
+        const go = el('button', 'btn gold lg', `${icon(edit ? 'check' : 'right')} ${edit ? t('creator.apply') : t('creator.start')}`);
+        go.addEventListener('click', async () => {
+          if (edit) {
+            P.look = { ...look };
+            game.player.farmer.setLook(P.look);
+            ap.close();
+            if (!(await game.save())) ui.toast(t('toast.saveFail'), 'warn');
+            return;
+          }
           const nmv = (farmName || '').trim() || t('default.farmName');
           ap.close();
           ui.fade(true).then(async () => {
@@ -149,7 +157,6 @@ export class TitleUI {
           });
         });
         foot.appendChild(go);
-        body.appendChild(foot);
       },
     });
   }
