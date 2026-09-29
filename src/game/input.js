@@ -241,6 +241,12 @@ export class Controls {
     }
     if (tool === 'build') return;
     ctx.player.cancelAuto?.call(ctx.player);
+    // 用“手”点空地 = 走过去
+    if (tool === 'hand' && !ctx.actions.cells('hand', h.i, h.j).length && !w.isBlocked(h.i, h.j)) {
+      ctx.player.queueAction({ tool: 'walk', i: h.i, j: h.j });
+      ctx.fx.ring(cx(h.i), 0.06, cz(h.j), 0xffffff, 10, 1.3);
+      return;
+    }
     this.painting = true;
     this.lastPaint = `${h.i},${h.j}`;
     ctx.player.queueAction({ tool, i: h.i, j: h.j, item: { ...P.selected.seed } });

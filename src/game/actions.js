@@ -92,6 +92,9 @@ export class Actions {
         apply: () => ctx.animals.interact(an),
       };
     }
+    if (tool === 'walk') {
+      return { anim: 'none', dur: 0.05, impact: 0.5, reach: 0.4, targetPos: cellPos(a.i, a.j), toolModel: 'hand', apply: () => ({ ok: true }) };
+    }
     if (tool === 'house') {
       const [fi, fj] = w.doorFront();
       return { anim: 'pick', dur: 0.05, impact: 0.5, reach: 0.9, targetPos: () => [(w.house.x + w.house.w / 2) - 20, cz(fj) - 0.1], toolModel: 'hand', apply: () => { ctx.enterHouse(); return { ok: true }; } };

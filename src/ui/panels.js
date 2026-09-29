@@ -26,6 +26,7 @@ export class Panels {
       case 'pause': return this.pause();
       case 'settings': return this.settings();
       case 'help': return this.help();
+      case 'credits': return this.credits();
       default:
     }
   }
@@ -313,7 +314,7 @@ export class Panels {
           return s;
         };
         opt(t('set.quality'), seg([[0, t('set.q0')], [1, t('set.q1')], [2, t('set.q2')], [3, t('set.q3')]], game.quality, (v) => game.applyQuality(v)));
-        opt(t('set.language'), seg([['zh', '简体中文'], ['en', 'English']], getLang(), (v) => { setLang(v); this.ui.toast(t('set.restart'), 'info', 3000); }));
+        opt(t('set.language'), seg([['zh', '简体中文'], ['en', 'English']], getLang(), async (v) => { setLang(v); if (game.state === 'play') await game.save(); location.reload(); }));
         opt(t('set.fps'), seg([[0, t('off')], [1, t('on')]], this.ui.fpsOn ? 1 : 0, (v) => this.ui.setFps(!!v)));
         opt(t('set.autorepeat'), seg([[0, t('off')], [1, t('on')]], game.autoReplant ? 1 : 0, (v) => { game.autoReplant = !!v; try { localStorage.setItem('hf-replant', v); } catch (e) {} }));
         const fsb = el('button', 'btn ghost sm', t('set.fullscreen'));
@@ -325,6 +326,19 @@ export class Panels {
         const del = el('button', 'btn red sm', t('set.delete'));
         del.addEventListener('click', async () => { if (confirm(t('set.deleteConfirm'))) { await deleteSave(); location.reload(); } });
         opt(t('set.data'), del);
+      },
+    });
+  }
+  credits() {
+    this.ui.modal({
+      id: 'credits', title: t('credits.title'), icon: 'star', cls: 'narrow',
+      render: (body) => {
+        body.innerHTML = `<div style="text-align:center;line-height:1.9">
+          <div style="font-size:26px;font-weight:900;color:var(--wood-d)">${t('default.gameName')}</div>
+          <div class="muted" style="margin-bottom:14px">v2.0</div>
+          <div><b>${t('credits.made')}</b><br>Liyucheng1997</div><hr class="sep">
+          <div>${t('credits.procedural')}</div><hr class="sep">
+          <div class="muted" style="font-size:13px">Three.js (MIT) · Electron (MIT) · steamworks.js (MIT)</div></div>`;
       },
     });
   }

@@ -264,7 +264,7 @@ export class AnimalManager {
     for (const a of this.list) {
       const y = animalHeight(a.species) * (0.55 + 0.45 * a.age01) + 0.35;
       if (a.productReady) bubbles.show('a' + a.id, a.def.product.icon, a.x, y, a.z, 0.6);
-      else if (near && a.hungry && a.adult && !a.def.pet) bubbles.show('a' + a.id, 'food', a.x, y, a.z, 0.5);
+      else if (near && a.hungry && a.adult && !a.def.pet) bubbles.show('a' + a.id, 'food', a.x, y, a.z, 0.4);
     }
   }
 

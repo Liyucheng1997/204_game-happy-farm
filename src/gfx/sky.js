@@ -14,12 +14,12 @@ const K = (t, top, hor, sun, sunI, hemiS, hemiG, hemiI, fog, exp = 1) => ({
 const KEYS = [
   K(0.00, 0x050b1c, 0x14244a, 0x8aa8ff, 0.0, 0x4a5c9c, 0x262e4a, 0.9, 0x14203c, 1.3),
   K(0.20, 0x1c2858, 0x7a6688, 0xff9a60, 0.3, 0x5a6a9a, 0x3a3448, 0.7, 0x7a6a88, 1.15),
-  K(0.27, 0x5288cc, 0xffb884, 0xffc484, 2.0, 0xa8c4e8, 0x7a6a50, 0.95, 0xf0c8a0, 1.0),
+  K(0.27, 0x5a90d0, 0xffbc8a, 0xffc888, 2.4, 0xb8d0ec, 0x86704e, 1.0, 0xf4d0a8, 1.02),
   K(0.36, 0x4a90e0, 0xbfdcf5, 0xfff0d8, 3.0, 0xcfe8ff, 0x7a9a58, 1.05, 0xcfe4f4, 1.0),
   K(0.50, 0x3a86e6, 0xbcdcf8, 0xfff6e8, 3.3, 0xd4ecff, 0x82a860, 1.1, 0xc8e2f6, 1.0),
   K(0.64, 0x4a8ee0, 0xc8def0, 0xffe8c0, 3.0, 0xd0e4f8, 0x7a9a58, 1.05, 0xcce0f0, 1.0),
-  K(0.73, 0x5a68a8, 0xffa060, 0xffa458, 1.9, 0xc0a8b8, 0x6a5048, 0.9, 0xf0a878, 1.0),
-  K(0.80, 0x243a78, 0xb06a80, 0xff6a50, 0.35, 0x6a70a8, 0x3a3048, 0.7, 0x8a6a88, 1.1),
+  K(0.73, 0x6a78b8, 0xffb070, 0xffa860, 2.7, 0xe4c0b0, 0x7a5a48, 1.15, 0xf6b888, 1.28),
+  K(0.80, 0x2c4488, 0xc07890, 0xff7a58, 0.6, 0x8a80b8, 0x40364c, 0.95, 0x9a7090, 1.25),
   K(0.88, 0x0a1436, 0x1c2c58, 0x8aa8ff, 0.0, 0x4a5c9c, 0x262e4a, 0.9, 0x18264a, 1.3),
   K(1.00, 0x050b1c, 0x14244a, 0x8aa8ff, 0.0, 0x4a5c9c, 0x262e4a, 0.9, 0x14203c, 1.3),
 ];
@@ -254,7 +254,7 @@ export class Sky {
     this.sunLight.target.position.set(fx, 0, fz);
     this.sunLight.position.set(fx + shadowDir.x * 70, shadowDir.y * 70, fz + shadowDir.z * 70);
     this.sunLight.color.copy(k.sun);
-    this.sunLight.intensity = k.sunI * dark * smooth(-0.02, 0.16, sunY) * (1 - this.rain * 0.3);
+    this.sunLight.intensity = k.sunI * dark * smooth(-0.07, 0.07, sunY) * (1 - this.rain * 0.3);
     this.sunLight.castShadow = this.sunLight.intensity > 0.05 && this.shadowsEnabled !== false;
 
     // 月光

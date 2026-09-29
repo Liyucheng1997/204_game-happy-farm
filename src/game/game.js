@@ -60,6 +60,8 @@ export class Game {
     r.shadowMap.type = THREE.PCFShadowMap;
     r.toneMapping = THREE.NeutralToneMapping;
     r.outputColorSpace = THREE.SRGBColorSpace;
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.save?.(); });
+    canvas.addEventListener('webglcontextrestored', () => location.reload());
     this.scene = new THREE.Scene();
     this.rig = new CameraRig(window.innerWidth / window.innerHeight);
     this.audio = new AudioSys();

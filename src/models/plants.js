@@ -77,8 +77,8 @@ const flowerBuilders = {
     });
     // 花瓣环:先在水平面建好,再整体随花盘倾斜
     const ring = new Model();
-    ring.around(20, (a) => ring.leaf(0.14, 0.07, { p: [Math.sin(a) * 0.15, 0, Math.cos(a) * 0.15], r: [1.5, a, 0], c: c1, c2, seg: 1, bend: 0.25, fold: 0.05 }));
-    ring.around(14, (a) => ring.leaf(0.12, 0.07, { p: [Math.sin(a + 0.2) * 0.14, 0.012, Math.cos(a + 0.2) * 0.14], r: [1.35, a + 0.2, 0], c: shade(c1, 0.92), seg: 1, bend: 0.25, fold: 0.05 }));
+    ring.around(18, (a) => ring.leaf(0.2, 0.115, { p: [Math.sin(a) * 0.14, 0, Math.cos(a) * 0.14], r: [1.5, a, 0], c: c1, c2, seg: 2, bend: 0.15, fold: 0.02 }));
+    ring.around(14, (a) => ring.leaf(0.17, 0.11, { p: [Math.sin(a + 0.22) * 0.13, 0.014, Math.cos(a + 0.22) * 0.13], r: [1.42, a + 0.22, 0], c: shade(c1, 0.9), seg: 2, bend: 0.15, fold: 0.02 }));
     m.addModel(ring, { p: [0, h + 0.005, 0.02], r: [tilt, 0, 0] });
   },
   rose(m, s, v) {
@@ -227,9 +227,9 @@ const treeBuilders = {
     trunkOf(m, 0.7 * k + 0.2, 0.075 * k + 0.02, 0x7d5a38);
     const cy = 0.65 * k + 0.35, R = 0.55 * k + 0.1;
     roundCanopy(m, cy, R, 0x4a9a3e, 0x78c452, 21, s === 1 ? 4 : 6);
-    if (s === 3) scatterFruits(m, cy, R, 9, (x, y, z, i) => {
-      m.sphere(0.065, { p: [x, y, z], c: 0xe0282e, c2: 0xff5a4a, seg: 8, ao: 0.2 });
-      m.cyl(0.006, 0.006, 0.03, { p: [x, y + 0.055, z], c: 0x5a3a1a, seg: 3 });
+    if (s === 3) scatterFruits(m, cy, R, 13, (x, y, z, i) => {
+      m.sphere(0.095, { p: [x, y, z], c: 0xe0282e, c2: 0xff5a4a, seg: 8, ao: 0.2 });
+      m.cyl(0.008, 0.008, 0.04, { p: [x, y + 0.085, z], c: 0x5a3a1a, seg: 3 });
     }, 5);
   },
   orange(m, s) {
@@ -238,7 +238,7 @@ const treeBuilders = {
     trunkOf(m, 0.6 * k + 0.2, 0.07 * k + 0.02, 0x6a4a2a);
     const cy = 0.6 * k + 0.35, R = 0.52 * k + 0.1;
     roundCanopy(m, cy, R, 0x2e7a34, 0x4f9a44, 31, s === 1 ? 4 : 6);
-    if (s === 3) scatterFruits(m, cy, R, 10, (x, y, z) => m.sphere(0.07, { p: [x, y, z], c: 0xf58a1c, c2: 0xffb038, seg: 8, ao: 0.2 }), 6);
+    if (s === 3) scatterFruits(m, cy, R, 14, (x, y, z) => m.sphere(0.1, { p: [x, y, z], c: 0xf58a1c, c2: 0xffb038, seg: 8, ao: 0.2 }), 6);
   },
   pear(m, s) {
     const k = TS[s];
@@ -249,9 +249,9 @@ const treeBuilders = {
     blobAt(m, 0.05, cy + R * 1.05, 0, R * 0.55, 0x78ba4a, 0xa4d860, 42);
     blobAt(m, -R * 0.4, cy + R * 0.2, R * 0.2, R * 0.5, 0x5f9e3e, 0x8bc854, 43);
     blobAt(m, R * 0.4, cy + R * 0.25, -R * 0.2, R * 0.5, 0x5f9e3e, 0x8bc854, 44);
-    if (s === 3) scatterFruits(m, cy, R * 1.05, 8, (x, y, z) => {
-      m.sphere(0.05, { p: [x, y - 0.03, z], c: 0xc8d44a, c2: 0xe8ee78, seg: 7 });
-      m.sphere(0.035, { p: [x, y + 0.03, z], c: 0xd0dc52, seg: 6 });
+    if (s === 3) scatterFruits(m, cy, R * 1.05, 11, (x, y, z) => {
+      m.sphere(0.075, { p: [x, y - 0.04, z], c: 0xc8d44a, c2: 0xe8ee78, seg: 7 });
+      m.sphere(0.052, { p: [x, y + 0.04, z], c: 0xd0dc52, seg: 6 });
     }, 7);
   },
   peach(m, s) {
@@ -260,7 +260,7 @@ const treeBuilders = {
     trunkOf(m, 0.6 * k + 0.2, 0.07 * k + 0.02, 0x7a4a36, 0.06);
     const cy = 0.6 * k + 0.35, R = 0.55 * k + 0.1;
     roundCanopy(m, cy, R, s === 2 ? 0xf28fb0 : 0x5aa842, s === 2 ? 0xffc0d4 : 0x86cc58, 51, s === 1 ? 4 : 6);
-    if (s === 3) scatterFruits(m, cy, R, 9, (x, y, z) => m.sphere(0.068, { p: [x, y, z], c: 0xf59a7a, c2: 0xffc8a0, seg: 8, ao: 0.2 }), 8);
+    if (s === 3) scatterFruits(m, cy, R, 13, (x, y, z) => m.sphere(0.098, { p: [x, y, z], c: 0xf59a7a, c2: 0xffc8a0, seg: 8, ao: 0.2 }), 8);
   },
   cherry(m, s) {
     const k = TS[s];
@@ -268,11 +268,11 @@ const treeBuilders = {
     trunkOf(m, 0.7 * k + 0.2, 0.065 * k + 0.02, 0x6a3a2c);
     const cy = 0.7 * k + 0.35, R = 0.55 * k + 0.1;
     roundCanopy(m, cy, R, 0x3f8f3a, 0x6cbc4c, 61, s === 1 ? 4 : 6);
-    if (s === 3) scatterFruits(m, cy, R, 9, (x, y, z) => {
+    if (s === 3) scatterFruits(m, cy, R, 12, (x, y, z) => {
       m.tube([[x, y + 0.09, z], [x + 0.01, y + 0.03, z], [x + 0.03, y - 0.01, z]], 0.004, { c: 0x5a7a2a, seg: 3, tseg: 3 });
-      m.sphere(0.045, { p: [x + 0.03, y - 0.04, z], c: 0xb0102a, c2: 0xe03048, seg: 7 });
+      m.sphere(0.062, { p: [x + 0.03, y - 0.04, z], c: 0xb0102a, c2: 0xe03048, seg: 7 });
       m.tube([[x, y + 0.09, z], [x - 0.02, y + 0.03, z], [x - 0.04, y - 0.01, z]], 0.004, { c: 0x5a7a2a, seg: 3, tseg: 3 });
-      m.sphere(0.045, { p: [x - 0.04, y - 0.04, z], c: 0xa00e28, c2: 0xd82c44, seg: 7 });
+      m.sphere(0.062, { p: [x - 0.04, y - 0.04, z], c: 0xa00e28, c2: 0xd82c44, seg: 7 });
     }, 9);
   },
   lemon(m, s) {
@@ -281,7 +281,7 @@ const treeBuilders = {
     trunkOf(m, 0.55 * k + 0.2, 0.065 * k + 0.02, 0x6f5533);
     const cy = 0.55 * k + 0.3, R = 0.5 * k + 0.1;
     roundCanopy(m, cy, R, 0x4f9a3a, 0x86cc4a, 71, s === 1 ? 4 : 6);
-    if (s === 3) scatterFruits(m, cy, R, 9, (x, y, z, i) => m.sphere(0.06, { p: [x, y, z], s: [1, 0.85, 1.25], r: [0, i, 0.3], c: 0xf8e02a, c2: 0xfff06a, seg: 8 }), 10);
+    if (s === 3) scatterFruits(m, cy, R, 13, (x, y, z, i) => m.sphere(0.088, { p: [x, y, z], s: [1, 0.85, 1.25], r: [0, i, 0.3], c: 0xf8e02a, c2: 0xfff06a, seg: 8 }), 10);
   },
   coconut(m, s) {
     const k = TS[s];

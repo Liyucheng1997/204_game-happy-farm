@@ -49,6 +49,9 @@ export class TitleUI {
     const snd = el('button', 'btn ghost sm', icon('sound'));
     snd.addEventListener('click', () => { game.audio.resume(); game.audio.setMuted(!game.audio.muted); snd.style.opacity = game.audio.muted ? 0.5 : 1; });
     corner.appendChild(snd);
+    const cr = el('button', 'btn ghost sm', icon('star'));
+    cr.addEventListener('click', () => { game.audio.resume(); game.audio.sfx('click'); this.ui.panels.credits(); });
+    corner.appendChild(cr);
     document.getElementById('ui-root').appendChild(root);
     root.style.pointerEvents = 'none';
     this.root = root;

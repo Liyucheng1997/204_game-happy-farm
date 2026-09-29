@@ -7,6 +7,7 @@ const path = require('path');
 const fs = require('fs');
 
 app.setName('HappyFarmTogether');
+if (process.argv.includes('--smoke')) app.setPath('userData', require('path').join(require('os').tmpdir(), 'hf-smoke-userdata'));
 const ROOT = path.join(__dirname, '..');
 const isDev = !app.isPackaged;
 const SMOKE = process.argv.includes('--smoke');           // 自检模式:加载后自动退出并输出结果
@@ -109,6 +110,15 @@ function createWindow() {
         try {
           const r = await win.webContents.executeJavaScript('JSON.stringify({ready: document.body.classList.contains("ready"), err: document.getElementById("boot-error").textContent, gl: !!document.getElementById("game").getContext})');
           console.log('[smoke]', r);
+          const r2 = await win.webContents.executeJavaScript(`(async () => {
+            await game.newGame({ name: 'SmokeFarm', look: { skin: 1, hairStyle: 0, hairColor: 0, outfit: 0, hat: 0 } });
+            await game.save();
+            const j = await window.electronAPI.loadGame();
+            const d = JSON.parse(j);
+            for (let i = 0; i < 120; i++) game.tick(1 / 60);
+            return JSON.stringify({ savedName: d.player.farmName, entities: d.world.entities.length, bytes: j.length, state: game.state });
+          })()`);
+          console.log('[smoke-save]', r2);
         } catch (e) { console.log('[smoke] fail', e.message); }
         app.quit();
       }, 5000);
