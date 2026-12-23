@@ -21,11 +21,12 @@ npm run dist:linux      # 输出 release/linux-unpacked/ (需在 Linux 上构建
 - 首次启动如果没有运行 Steam,会自动降级为单机模式(成就调用被忽略)。
 
 ## 2. 成就(Steamworks → 应用管理 → 统计和成就)
-在后台创建下面 24 个成就,**API 名称必须与下表完全一致**(图标 256×256,可用游戏截图/图鉴图标制作):
+在后台创建下面 28 个成就,**API 名称必须与下表完全一致**(图标 256×256,可用游戏截图/图鉴图标制作):
 
 `ACH_FIRST_HARVEST` `ACH_HARVEST_100` `ACH_HARVEST_1000` `ACH_LEVEL_10` `ACH_LEVEL_25` `ACH_LEVEL_50` `ACH_RICH_10K` `ACH_RICH_1M`
 `ACH_LAND_5` `ACH_LAND_ALL` `ACH_ANIMALS_10` `ACH_ANIMALS_ALL` `ACH_CATCH_1` `ACH_CATCH_100` `ACH_FISH_ALL` `ACH_CROP_ALL`
 `ACH_FLOWER_ALL` `ACH_TREE_20` `ACH_HOUSE_3` `ACH_FURNITURE_30` `ACH_DECOR_100` `ACH_QUESTS_10` `ACH_RAIN` `ACH_SLEEP`
+`ACH_GIANT` `ACH_FLY` `ACH_ORDERS_20` `ACH_YEAR`
 
 名称与描述在游戏里已有中英文文案(`src/game/data.js` 的 `ACHIEVEMENTS`),可直接复制到后台做本地化。
 

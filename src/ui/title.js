@@ -23,26 +23,24 @@ export class TitleUI {
     this.saveInfo = d;
     const root = el('div');
     root.id = 'title';
+    const en = getLang() === 'en';
     root.innerHTML = `
       <div class="corner"></div>
-      <div class="logo"><div class="l1"><span>开</span><span>心</span><span>农</span><span>场</span></div><div class="l2">HAPPY FARM LIFE</div></div>
-      <div class="menu"></div>
-      <div class="title-foot">v1.1 · ${t('title.foot')}</div>`;
-    if (getLang() === 'en') {
-      root.querySelector('.l1').innerHTML = '<span>H</span><span>a</span><span>p</span><span>p</span><span>y</span> <span>F</span><span>a</span><span>r</span><span>m</span>';
-      root.querySelector('.l2').textContent = 'A COZY 3D FARMING SIM';
-    }
+      <div class="t-left"><div class="logo"><div class="l1">${en ? 'Happy Farm' : '开心农场'}</div><div class="l2">${['spring', 'summer', 'autumn', 'winter'].map((x) => icon(x)).join('')}<span>${t('title.sub')}</span></div></div>
+      <div class="menu"></div></div>
+      <div class="title-foot">v2.0 · ${t('title.foot')}</div>`;
     const menu = root.querySelector('.menu');
     const add = (label, ic, cls, fn) => { const b = el('button', 'btn lg ' + cls, `${icon(ic)} ${label}`); b.addEventListener('click', () => { game.audio.resume(); game.audio.sfx('click'); fn(); }); menu.appendChild(b); return b; };
     if (d) {
       const info = d.player ? `${d.player.farmName} · Lv.${d.player.level}` : '';
       const b = add(t('title.continue'), 'right', '', async () => { const ok = await game.continueGame(); if (!ok) this.ui.toast(t('toast.loadFail'), 'warn'); });
-      b.innerHTML += `<small style="font-size:13px;opacity:.9;margin-left:6px">${info}</small>`;
+      b.insertAdjacentHTML('beforeend', `<small>${info}</small>`);
     }
     add(t('title.new'), 'plus', d ? 'gold' : '', () => {
       if (d && !confirm(t('title.overwrite'))) return;
       this.creator();
     });
+    { const b = add(t('title.tour'), 'sparkle', 'tour', () => { this.ui.fade(true).then(async () => { await game.startTour(); this.ui.fade(false); }); }); b.insertAdjacentHTML('beforeend', `<small>${t('title.tourHint')}</small>`); }
     add(t('pause.settings'), 'gear', 'ghost', () => this.ui.panels.settings());
     if (hasElectron()) add(t('pause.quit'), 'close', 'red', () => window.electronAPI.quit());
     // 语言切换
@@ -62,6 +60,7 @@ export class TitleUI {
   }
   hide() {
     if (this.root) { this.root.remove(); this.root = null; }
+    this.game.post.fade = 1;
   }
 
   /* ---------------- 角色创建 ---------------- */

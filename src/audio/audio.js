@@ -155,10 +155,30 @@ export class AudioSys {
       case 'wake': [262, 330, 392, 523].forEach((f, i) => this.tone(f, 0.6, 'triangle', 0.12 * v, { delay: i * 0.15 })); break;
       case 'quest': [784, 988, 1175].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.13 * v, { delay: i * 0.09 })); break;
       case 'rotate': this.tone(500, 0.05, 'triangle', 0.08 * v); break;
-      case 'thunder': this.noise(1.8, 250, 0.5 * v, { attack: 0.05 }); break;
+      case 'thunder': this.noise(0.5, 1400, 0.5 * v, { attack: 0.01, to: 200 }); this.noise(3.4, 260, 0.75 * v, { attack: 0.08, to: 70, delay: 0.08 }); this.noise(2.6, 130, 0.6 * v, { attack: 0.3, delay: 0.7, to: 50 }); break;
+      case 'fwUp': this.tone(500 + Math.random() * 200, 1.0, 'sine', 0.05 * v, { to: 1900, attack: 0.1 }); this.noise(0.9, 2400, 0.05 * v, { type: 'bandpass', q: 2, attack: 0.1 }); break;
+      case 'fwBoom': this.noise(1.1, 420, 0.75 * v, { attack: 0.004, to: 60 }); this.tone(75, 0.5, 'sine', 0.5 * v, { to: 34 }); for (let i = 0; i < 14; i++) this.noise(0.04, 5200, 0.10 * v * Math.random(), { type: 'highpass', delay: 0.25 + Math.random() * 0.9 }); break;
+      case 'season': [523, 587, 659, 784, 880, 1046, 1175, 1318, 1568].forEach((f, i) => { this.tone(f, 1.6, 'sine', 0.07 * v, { delay: i * 0.085 }); this.tone(f * 2, 0.9, 'triangle', 0.025 * v, { delay: i * 0.085 + 0.03 }); }); this.noise(2.6, 900, 0.10 * v, { type: 'bandpass', q: 0.5, attack: 0.9, to: 5200 }); break;
+      case 'giant': this.tone(90, 0.7, 'sine', 0.5 * v, { to: 220 }); this.noise(0.5, 500, 0.4 * v); [523, 784, 1046, 1568].forEach((f, i) => this.tone(f, 0.7, 'triangle', 0.14 * v, { delay: 0.25 + i * 0.09 })); break;
+      case 'talk': [0, 1, 2, 3].forEach((i) => this.tone(380 + Math.random() * 260, 0.07, 'triangle', 0.10 * v, { delay: i * 0.075 })); break;
+      case 'shutter': this.noise(0.03, 5000, 0.4 * v, { type: 'highpass' }); this.noise(0.05, 2200, 0.35 * v, { delay: 0.07, type: 'highpass' }); break;
+      case 'burner': this.noise(0.75, 520, 0.55 * v, { attack: 0.06, hold: 0.45 }); break;
       default:
     }
   }
+
+  /* 拖拉机引擎:两个锯齿波 + 低通,转速随车速变 */
+  engine(on) {
+    const c = this.ctx; if (!c) return;
+    if (on && !this.eng) {
+      const g = c.createGain(), f = c.createBiquadFilter(), a = c.createOscillator(), b = c.createOscillator(), l = c.createOscillator(), lg = c.createGain();
+      f.type = 'lowpass'; f.frequency.value = 320; a.type = 'sawtooth'; b.type = 'square'; a.frequency.value = 38; b.frequency.value = 19; l.frequency.value = 13; lg.gain.value = 0.35;
+      const amp = c.createGain(); amp.gain.value = 0.65; l.connect(lg); lg.connect(amp.gain);
+      a.connect(f); b.connect(f); f.connect(amp); amp.connect(g); g.connect(this.sfxBus); g.gain.value = 0.0001; g.gain.setTargetAtTime(0.13, c.currentTime, 0.2);
+      a.start(); b.start(); l.start(); this.eng = { g, f, a, b, l };
+    } else if (!on && this.eng) { const e = this.eng, t = c.currentTime; e.g.gain.setTargetAtTime(0.0001, t, 0.18); [e.a, e.b, e.l].forEach((o) => o.stop(t + 1)); this.eng = null; }
+  }
+  engineRpm(k) { const e = this.eng; if (!e) return; const t = this.ctx.currentTime; e.a.frequency.setTargetAtTime(30 + k * 46, t, 0.12); e.b.frequency.setTargetAtTime(15 + k * 23, t, 0.12); e.l.frequency.setTargetAtTime(9 + k * 16, t, 0.12); e.f.frequency.setTargetAtTime(240 + k * 420, t, 0.12); }
 
   /* ---------------- 动物叫声 ---------------- */
   animal(sp) {

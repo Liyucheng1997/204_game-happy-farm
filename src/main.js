@@ -1,3 +1,4 @@
+import './gfx/shading.js';
 import { Game } from './game/game.js';
 import { UI } from './ui/ui.js';
 

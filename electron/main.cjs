@@ -140,7 +140,31 @@ function createWindow() {
               await new Promise(resolve => setTimeout(resolve, 100));
             }
             if (edited.player.look.skin !== 3 || edited.player.look.outfit !== 2 || game.player.farmer.look.skin !== 3) throw new Error('edited look was not applied and saved');
-            return JSON.stringify({ savedName: d.player.farmName, entities: d.world.entities.length, bytes: j.length, state: game.state, editedLook: edited.player.look });
+            // 2.0:载具、村民订单、四季、巨型作物、拍照模式,以及样板农场不得覆盖存档
+            const ok = (c, m) => { if (!c) throw new Error(m); };
+            const tick = (s) => { for (let i = 0; i < s * 30; i++) game.tick(1 / 30); };
+            const { P } = await import('./src/game/state.js');
+            P.level = 20; P.coins = 100000;
+            ok(game.vehicles.buy('tractor').ok && game.vehicles.buy('balloon').ok, 'vehicle purchase failed');
+            game.vehicles.enter('tractor'); game.selectTool('hoe');
+            const x0 = game.vehicles.list.tractor.x, z0 = game.vehicles.list.tractor.z, soil0 = game.world.soil.reduce((a, b) => a + b, 0);
+            for (const k of ['w', 'a', 's', 'd']) { game.controls.keys.add(k); tick(1.2); game.controls.keys.delete(k); }
+            ok(game.world.soil.reduce((a, b) => a + b, 0) > soil0, 'tractor did not till');
+            game.vehicles.exit(true);
+            game.vehicles.enter('balloon'); game.controls.keys.add(' '); tick(3); game.controls.keys.clear();
+            ok(game.vehicles.list.balloon.y > 4, 'balloon did not rise'); game.vehicles.toggle(); tick(40); ok(!game.vehicles.riding, 'balloon did not land');
+            const v = game.visitors.spawn('mei'); game.visitors.accept(v); const o = P.orders[0];
+            for (let i = 0; i < o.n; i++) P.discover(o.cat, o.id);
+            ok(P.orders.length === 0 && P.stats.orders === 1, 'order did not complete');
+            game.nextSeason(); tick(12); ok(game.seasons.name === 'summer', 'season did not change');
+            game.photo.enter(); tick(0.5); game.post.render(0.016); game.photo.exit();
+            await game.save();
+            const full = JSON.parse(await window.electronAPI.loadGame());
+            ok(full.player.vehicles.tractor && full.player.friends.mei, 'new fields were not saved');
+            await game.startTour(); tick(1); await game.save();
+            ok(JSON.parse(await window.electronAPI.loadGame()).player.farmName === 'SmokeFarm', 'show farm overwrote the save');
+            await game.continueGame(); ok(P.vehicles.tractor && P.farmName === 'SmokeFarm' && game.vehicles.list.tractor, 'reload lost vehicles');
+            return JSON.stringify({ savedName: d.player.farmName, entities: d.world.entities.length, bytes: j.length, state: game.state, editedLook: edited.player.look, vehicles: Object.keys(P.vehicles), season: game.seasons.name });
           })()`);
           console.log('[smoke-save]', r2);
         } catch (e) { failed = true; console.error('[smoke] fail', e); }

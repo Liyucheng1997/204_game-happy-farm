@@ -31,6 +31,7 @@ export class Player {
     this.applyPos();
   }
   applyPos() {
+    if (this.ctx.vehicles?.riding) return;
     this.group.position.set(this.x, this.groundY || 0, this.z);
     this.farmer.group.rotation.y = this.yaw;
   }

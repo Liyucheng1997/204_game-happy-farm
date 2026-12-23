@@ -3,6 +3,7 @@
    ============================================================ */
 import * as THREE from 'three';
 import { rnd, clamp, lerp, TAU } from '../core/util.js';
+import { LAYER_OVER } from './sky.js';
 
 /* ---------- 图集:8 格,每格 64px ---------- */
 function makeAtlas() {
@@ -69,7 +70,8 @@ class ParticleSystem {
           vC = aColor; vSpr = aSpr; vRot = aRot;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = clamp(aSize * uScale / max(-mv.z, 0.1), 1.0, 220.0);
+          float ps = aSize * uScale / max(-mv.z, 0.1); vC.a *= 1.0 - smoothstep(110.0, 300.0, ps);      // 贴着镜头的烟雾淡出
+          gl_PointSize = clamp(ps, 1.0, 300.0);
         }`,
       fragmentShader: `
         uniform sampler2D uAtlas; varying vec4 vC; varying float vSpr; varying float vRot;
@@ -88,6 +90,7 @@ class ParticleSystem {
     });
     this.points = new THREE.Points(g, mat);
     this.points.frustumCulled = false;
+    this.points.layers.set(LAYER_OVER);
     this.points.renderOrder = additive ? 8 : 7;
     scene.add(this.points);
     this.geo = g;
@@ -147,11 +150,12 @@ export class FX {
   constructor(scene, camera) {
     this.atlas = makeAtlas();
     this.norm = new ParticleSystem(scene, this.atlas, false, 5000);
-    this.add = new ParticleSystem(scene, this.atlas, true, 3000);
+    this.add = new ParticleSystem(scene, this.atlas, true, 12000);
     this.camera = camera;
     this.scene = scene;
   }
   setCamera(c) { this.camera = c; }
+  clear() { this.norm.n = 0; this.add.n = 0; }
   resize(h, fov) {
     const s = h / (2 * Math.tan((fov * Math.PI) / 360));
     this.norm.uScale.value = s; this.add.uScale.value = s;
@@ -296,19 +300,22 @@ export class Bubbles {
     this.t = 0;
   }
   _tex(kind) { return (this.tex[kind] ||= drawIcon(kind)); }
-  begin(dt) { this.used.clear(); this.t += dt; }
+  begin(dt, lum = 1.8) { this.used.clear(); this.t += dt; this.lum = lum; }
   show(key, kind, x, y, z, scale = 0.62) {
     let s = this.pool.get(key);
     if (!s) {
-      s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._tex(kind), transparent: true, depthTest: false, depthWrite: false, fog: false }));
+      s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._tex(kind), transparent: true, depthTest: false, depthWrite: false, fog: false, color: new THREE.Color(1.9, 1.9, 1.9) }));
       s.renderOrder = 20;
+      s.layers.set(LAYER_OVER);
       s.userData.kind = kind;
       this.group.add(s);
       this.pool.set(key, s);
     }
     if (s.userData.kind !== kind) { s.material.map = this._tex(kind); s.material.needsUpdate = true; s.userData.kind = kind; }
     s.visible = true;
+    s.material.color.setScalar(this.lum);
     s.position.set(x, y + Math.sin(this.t * 3 + x * 1.7 + z) * 0.05, z);
+    if (this.camera) scale *= clamp(this.camera.position.distanceTo(s.position) / 15, 0.32, 1.15);      // 贴近镜头时不至于糊满屏
     s.scale.set(scale, scale, 1);
     s.center.set(0.5, 0.05);
     this.used.add(key);

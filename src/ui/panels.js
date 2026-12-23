@@ -11,6 +11,7 @@ import { ICON, icon } from './svg.js';
 import { Icons } from './icons.js';
 import { fmtNum, fmtTime, el, $ } from '../core/util.js';
 import { deleteSave, hasElectron } from '../game/save.js';
+import { VEHICLES } from '../game/vehicles.js';
 
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const growTxt = (s) => (s >= 90 ? `${Math.round(s / 6) / 10} ${t('min')}` : `${s} ${t('sec')}`);
@@ -51,12 +52,13 @@ export class Panels {
     const ui = this.ui, game = this.game;
     ui.modal({
       id: 'shop', title: t('ui.shop'), icon: 'shop',
-      tabs: [{ id: 'animals', label: t('shop.animals') }, { id: 'fish', label: t('shop.fish') }, { id: 'tools', label: t('shop.tools') }, { id: 'house', label: t('shop.house') }],
+      tabs: [{ id: 'animals', label: t('shop.animals') }, { id: 'fish', label: t('shop.fish') }, { id: 'tools', label: t('shop.tools') }, { id: 'vehicles', label: t('shop.vehicles') }, { id: 'house', label: t('shop.house') }],
       render: (body, tab, api, right) => {
         right.innerHTML = `${icon('coin')} ${fmtNum(P.coins)}`;
         if (tab === 'animals') this.shopAnimals(body, api);
         else if (tab === 'fish') this.shopFish(body, api);
         else if (tab === 'tools') this.shopTools(body, api);
+        else if (tab === 'vehicles') this.shopVehicles(body, api);
         else this.shopHouse(body, api);
       },
     });
@@ -119,6 +121,23 @@ export class Panels {
         price: d.cost, own: inPond, locked: locked ? d.level : 0,
         btn: t('shop.stock'), btnCls: 'blue', disabled: locked || P.coins < d.cost || pond.fish.length >= cap,
         onClick: () => { const r = game.fishMgr.stock(pond, sp); if (!r.ok) this.fail(r); else game.audio.sfx('coin'); api.refresh(); },
+      }));
+    }
+    body.appendChild(grid);
+  }
+  shopVehicles(body, api) {
+    const g = this.game;
+    body.innerHTML = `<div class="sub-title">${t('shop.vehiclesDesc')}</div>`;
+    const grid = el('div', 'cards wide');
+    for (const [id, d] of Object.entries(VEHICLES)) {
+      const own = g.vehicles.owned(id), locked = !own && P.level < d.level;
+      grid.appendChild(this.card({
+        thumb: Icons.lazy('veh:' + id, () => g.vehicles.preview(id), { yaw: 0.75, pitch: 0.28, pad: 0.92 }), name: nm(d.name), meta: nm(d.desc), price: own ? null : d.cost, locked: locked ? d.level : 0,
+        btn: own ? t('shop.locate') : t('shop.buy'), btnCls: own ? 'ghost' : 'gold', disabled: !own && (locked || P.coins < d.cost),
+        onClick: () => {
+          if (!own) { const r = g.vehicles.buy(id); if (!r.ok) { this.fail(r); return; } g.audio.sfx('levelup'); g.save(); }
+          const v = g.vehicles.list[id]; this.ui.closeAll(); if (g.mode === 'farm') g.rig.flyTo(v.x, v.z, 0.9, 1.6);
+        },
       }));
     }
     body.appendChild(grid);
@@ -286,7 +305,8 @@ export class Panels {
         const menu = body.querySelector('.menu');
         const add = (label, ic, cls, fn) => { const b = el('button', 'btn ' + cls, `${icon(ic)} ${label}`); b.style.minWidth = '280px'; b.addEventListener('click', fn); menu.appendChild(b); };
         add(t('pause.resume'), 'left', '', () => api.close());
-        add(t('pause.save'), 'save', 'blue', async () => { await game.save(false); });
+        if (game.mode === 'farm') add(t('pause.photo'), 'camera', 'ghost', () => { api.close(); game.photo.enter(); });
+        if (!game.sandbox) add(t('pause.save'), 'save', 'blue', async () => { await game.save(false); });
         add(t('creator.edit'), 'home', 'ghost', () => { api.close(); this.ui.title.creator(true); });
         add(t('pause.settings'), 'gear', 'ghost', () => { api.close(); this.settings(); });
         add(t('pause.help'), 'book', 'ghost', () => { api.close(); this.help(); });
@@ -336,7 +356,7 @@ export class Panels {
       render: (body) => {
         body.innerHTML = `<div style="text-align:center;line-height:1.9">
           <div style="font-size:26px;font-weight:900;color:var(--wood-d)">${t('default.gameName')}</div>
-          <div class="muted" style="margin-bottom:14px">v1.1</div>
+          <div class="muted" style="margin-bottom:14px">v2.0</div>
           <div><b>${t('credits.made')}</b><br>Liyucheng1997</div><hr class="sep">
           <div>${t('credits.procedural')}</div><hr class="sep">
           <div class="muted" style="font-size:13px">Three.js (MIT) · Electron (MIT) · steamworks.js (MIT)</div></div>`;
@@ -351,8 +371,8 @@ export class Panels {
         const rows = [
           ['WASD / ↑↓←→', t('help.move')], ['Shift', t('help.sprint')], [t('help.click'), t('help.clickd')], [t('help.drag'), t('help.dragd')],
           ['1-9', t('help.tools')], ['Q / E', t('help.rotate')], [t('help.rmb'), t('help.rmbd')], [t('help.wheel'), t('help.zoom')],
-          ['Space', t('help.recenter')], ['F', t('help.interact')], ['B', t('help.build')], ['R', t('help.rot')],
-          ['T', t('ui.shop')], ['J', t('ui.quests')], ['K', t('ui.album')], ['Shift+H', t('help.hideui')], ['Esc', t('ui.menu')],
+          ['Space', t('help.recenter')], ['F', t('help.interact') + ' / ' + t('help.vehicle')], ['B', t('help.build')], ['R', t('help.rot')],
+          ['T', t('ui.shop')], ['J', t('ui.quests')], ['K', t('ui.album')], ['P', t('help.photo')], ['C', t('help.sky')], ['Shift+H', t('help.hideui')], ['Esc', t('ui.menu')],
         ];
         body.innerHTML = `<div class="keys">${rows.map(([k, d]) => `<div>${k.includes('/') || k.length > 4 ? `<kbd>${k}</kbd>` : K(k)}<span>${d}</span></div>`).join('')}</div>
           <hr class="sep"><div class="info-box">${t('help.tips')}</div>`;

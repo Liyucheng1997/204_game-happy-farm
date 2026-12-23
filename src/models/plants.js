@@ -185,24 +185,37 @@ registerModels('flower', (id, stage, variant = 0) => {
 });
 
 /* ======================= 树 ======================= */
-function blobAt(m, x, y, z, r, c, c2, seed) {
-  m.ico(r, { p: [x, y, z], c, c2, s: [1, 0.86, 1], jit: r * 0.09, seed, detail: 1, vary: 0.06, ao: 0.28 });
+/* 树冠由朝向镜头的叶簇组成(gfx/foliage.js)。alt = 春季花色,ever = 常绿 */
+function blobAt(m, x, y, z, r, c, c2, seed, o = {}) {
+  m.foliage({ p: [x, y, z], r, sy: 0.86, n: Math.round((o.dense ?? 1) * (12 + r * 46)), size: (o.size ?? 0.62) * Math.pow(r, 0.62) * 0.92, c, c2, seed, ...o });
 }
 /* 圆形树冠:围绕中心的一簇团块 */
-function roundCanopy(m, cy, R, c, c2, seed, n = 6) {
+function roundCanopy(m, cy, R, c, c2, seed, n = 6, o = {}) {
   const rng = mulberry32(seed);
-  blobAt(m, 0, cy + R * 0.3, 0, R * 0.85, c, c2, seed);
+  blobAt(m, 0, cy + R * 0.3, 0, R * 0.8, c, c2, seed, { dense: 0.7, ...o });
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU + rng() * 0.4;
-    const rr = R * (0.55 + rng() * 0.15);
-    blobAt(m, Math.sin(a) * rr, cy + (rng() - 0.3) * R * 0.5, Math.cos(a) * rr, R * (0.52 + rng() * 0.18), c, c2, seed + i + 1);
+    const rr = R * (0.55 + rng() * 0.2);
+    blobAt(m, Math.sin(a) * rr, cy + (rng() - 0.3) * R * 0.55, Math.cos(a) * rr, R * (0.48 + rng() * 0.2), c, c2, seed + i + 1, o);
   }
-  blobAt(m, (rng() - 0.5) * R * 0.3, cy + R * 0.75, (rng() - 0.5) * R * 0.3, R * 0.55, c2, shade(c2, 1.15), seed + 20);
+  blobAt(m, (rng() - 0.5) * R * 0.4, cy + R * 0.85, (rng() - 0.5) * R * 0.4, R * 0.52, c, c2, seed + 20, o);
 }
-function trunkOf(m, h, r, c, lean = 0) {
-  m.tube([[0, 0, 0], [lean * 0.4, h * 0.5, 0], [lean, h, 0]], r, { c, c2: shade(c, 1.15), seg: 6, tseg: 5, ao: 0.3 });
+function trunkOf(m, h, r, c, lean = 0, R = 0.6) {
+  m.tube([[0, 0, 0], [lean * 0.4 + 0.02, h * 0.5, 0.01], [lean, h, 0], [lean * 1.2 - 0.03, h + R * 0.95, 0.02]], r, { c: shade(c, 0.86), c2: shade(c, 1.12), seg: 8, tseg: 9, ao: 0.3, taper: 0.22 });
   // 树根扩张
-  m.around(4, (a) => m.cone(r * 0.9, r * 2, { p: [Math.sin(a) * r * 0.7, 0, Math.cos(a) * r * 0.7], r: [0.6, a, 0], c: shade(c, 0.9), seg: 4 }));
+  m.around(5, (a) => m.cone(r * 0.8, r * 2.4, { p: [Math.sin(a) * r * 0.7, -0.02, Math.cos(a) * r * 0.7], r: [0.62, a, 0], c: shade(c, 0.8), seg: 5 }));
+  // 枝杈:冬天叶落后露出来
+  const rng = mulberry32(Math.round(h * 100) + 7);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4 + rng(), y0 = h * (0.62 + i * 0.09), L = R * (0.85 + rng() * 0.35);
+    const ex = lean + Math.sin(a) * L * 0.85, ez = Math.cos(a) * L * 0.85, ey = y0 + L * (0.55 + rng() * 0.5);
+    m.tube([[lean * 0.8, y0, 0], [lean + Math.sin(a) * L * 0.42, y0 + L * 0.2, Math.cos(a) * L * 0.42], [ex, ey, ez]], r * 0.42, { c, seg: 5, tseg: 5, taper: 0.25 });
+    for (let k = 0; k < 2; k++) {
+      const b = a + (k ? 0.9 : -0.8), q = 0.55 + k * 0.2;
+      const sx = lean + (ex - lean) * q, sy = y0 + (ey - y0) * q * 0.9, sz = ez * q;
+      m.tube([[sx, sy, sz], [sx + Math.sin(b) * L * 0.2, sy + L * 0.2, sz + Math.cos(b) * L * 0.2], [sx + Math.sin(b) * L * 0.38, sy + L * 0.5, sz + Math.cos(b) * L * 0.38]], r * 0.20, { c: shade(c, 1.05), seg: 3, tseg: 3, taper: 0.2 });
+    }
+  }
 }
 function scatterFruits(m, cy, R, n, fn, seed) {
   const rng = mulberry32(seed);
@@ -218,15 +231,15 @@ const treeBuilders = {
   oak(m, s) {
     const k = TS[s];
     if (s === 0) return sapling(m, 0x7a5a3a, 0x5cae4a);
-    trunkOf(m, 0.9 * k + 0.2, 0.09 * k + 0.02, 0x7a5533);
-    roundCanopy(m, 0.85 * k + 0.35, 0.62 * k + 0.1, 0x3d8a3a, 0x67b24a, 11, s === 1 ? 4 : 7);
+    trunkOf(m, 0.9 * k + 0.2, 0.09 * k + 0.02, 0x6e5038, 0, 0.72 * k);
+    roundCanopy(m, 0.85 * k + 0.35, 0.62 * k + 0.1, 0x3c6b2c, 0x86ad46, 11, s === 1 ? 4 : 7);
   },
   apple(m, s) {
     const k = TS[s];
     if (s === 0) return sapling(m, 0x7a5a3a, 0x6cbe50);
     trunkOf(m, 0.7 * k + 0.2, 0.075 * k + 0.02, 0x7d5a38);
     const cy = 0.65 * k + 0.35, R = 0.55 * k + 0.1;
-    roundCanopy(m, cy, R, 0x4a9a3e, 0x78c452, 21, s === 1 ? 4 : 6);
+    roundCanopy(m, cy, R, 0x47782f, 0x93b84c, 21, s === 1 ? 4 : 6, { alt: 0xf6d9e2, alt2: 0xffffff });
     if (s === 3) scatterFruits(m, cy, R, 13, (x, y, z, i) => {
       m.sphere(0.095, { p: [x, y, z], c: 0xe0282e, c2: 0xff5a4a, seg: 8, ao: 0.2 });
       m.cyl(0.008, 0.008, 0.04, { p: [x, y + 0.085, z], c: 0x5a3a1a, seg: 3 });
@@ -237,7 +250,7 @@ const treeBuilders = {
     if (s === 0) return sapling(m, 0x6a4a2a, 0x3f8f3a);
     trunkOf(m, 0.6 * k + 0.2, 0.07 * k + 0.02, 0x6a4a2a);
     const cy = 0.6 * k + 0.35, R = 0.52 * k + 0.1;
-    roundCanopy(m, cy, R, 0x2e7a34, 0x4f9a44, 31, s === 1 ? 4 : 6);
+    roundCanopy(m, cy, R, 0x2c5f2b, 0x5f9440, 31, s === 1 ? 4 : 6, { ever: true });
     if (s === 3) scatterFruits(m, cy, R, 14, (x, y, z) => m.sphere(0.1, { p: [x, y, z], c: 0xf58a1c, c2: 0xffb038, seg: 8, ao: 0.2 }), 6);
   },
   pear(m, s) {
@@ -245,10 +258,11 @@ const treeBuilders = {
     if (s === 0) return sapling(m, 0x7a5a3a, 0x8cc850);
     trunkOf(m, 0.8 * k + 0.2, 0.07 * k + 0.02, 0x86603a);
     const cy = 0.75 * k + 0.4, R = 0.5 * k + 0.1;
-    blobAt(m, 0, cy + R * 0.5, 0, R * 0.75, 0x6aae44, 0x94cd58, 41);
-    blobAt(m, 0.05, cy + R * 1.05, 0, R * 0.55, 0x78ba4a, 0xa4d860, 42);
-    blobAt(m, -R * 0.4, cy + R * 0.2, R * 0.2, R * 0.5, 0x5f9e3e, 0x8bc854, 43);
-    blobAt(m, R * 0.4, cy + R * 0.25, -R * 0.2, R * 0.5, 0x5f9e3e, 0x8bc854, 44);
+    const pr = { alt: 0xf4f2e4, alt2: 0xffffff };
+    blobAt(m, 0, cy + R * 0.5, 0, R * 0.75, 0x56852f, 0xa4c456, 41, pr);
+    blobAt(m, 0.05, cy + R * 1.1, 0, R * 0.55, 0x64933a, 0xb0cc60, 42, pr);
+    blobAt(m, -R * 0.45, cy + R * 0.2, R * 0.2, R * 0.5, 0x4f7c2e, 0x9abd50, 43, pr);
+    blobAt(m, R * 0.45, cy + R * 0.25, -R * 0.2, R * 0.5, 0x4f7c2e, 0x9abd50, 44, pr);
     if (s === 3) scatterFruits(m, cy, R * 1.05, 11, (x, y, z) => {
       m.sphere(0.075, { p: [x, y - 0.04, z], c: 0xc8d44a, c2: 0xe8ee78, seg: 7 });
       m.sphere(0.052, { p: [x, y + 0.04, z], c: 0xd0dc52, seg: 6 });
@@ -259,7 +273,7 @@ const treeBuilders = {
     if (s === 0) return sapling(m, 0x7a4a3a, 0xf2a0b8);
     trunkOf(m, 0.6 * k + 0.2, 0.07 * k + 0.02, 0x7a4a36, 0.06);
     const cy = 0.6 * k + 0.35, R = 0.55 * k + 0.1;
-    roundCanopy(m, cy, R, s === 2 ? 0xf28fb0 : 0x5aa842, s === 2 ? 0xffc0d4 : 0x86cc58, 51, s === 1 ? 4 : 6);
+    roundCanopy(m, cy, R, 0x4f8034, 0x98bb50, 51, s === 1 ? 4 : 6, { alt: 0xe87fa6, alt2: 0xffc6d8 });
     if (s === 3) scatterFruits(m, cy, R, 13, (x, y, z) => m.sphere(0.098, { p: [x, y, z], c: 0xf59a7a, c2: 0xffc8a0, seg: 8, ao: 0.2 }), 8);
   },
   cherry(m, s) {
@@ -267,7 +281,7 @@ const treeBuilders = {
     if (s === 0) return sapling(m, 0x6a3a2a, 0x62b04a);
     trunkOf(m, 0.7 * k + 0.2, 0.065 * k + 0.02, 0x6a3a2c);
     const cy = 0.7 * k + 0.35, R = 0.55 * k + 0.1;
-    roundCanopy(m, cy, R, 0x3f8f3a, 0x6cbc4c, 61, s === 1 ? 4 : 6);
+    roundCanopy(m, cy, R, 0x3e702e, 0x82ac48, 61, s === 1 ? 4 : 6, { alt: 0xf3c3d2, alt2: 0xfff2f6 });
     if (s === 3) scatterFruits(m, cy, R, 12, (x, y, z) => {
       m.tube([[x, y + 0.09, z], [x + 0.01, y + 0.03, z], [x + 0.03, y - 0.01, z]], 0.004, { c: 0x5a7a2a, seg: 3, tseg: 3 });
       m.sphere(0.062, { p: [x + 0.03, y - 0.04, z], c: 0xb0102a, c2: 0xe03048, seg: 7 });
@@ -280,7 +294,7 @@ const treeBuilders = {
     if (s === 0) return sapling(m, 0x6a5a3a, 0x7cc44a);
     trunkOf(m, 0.55 * k + 0.2, 0.065 * k + 0.02, 0x6f5533);
     const cy = 0.55 * k + 0.3, R = 0.5 * k + 0.1;
-    roundCanopy(m, cy, R, 0x4f9a3a, 0x86cc4a, 71, s === 1 ? 4 : 6);
+    roundCanopy(m, cy, R, 0x44752c, 0x94b844, 71, s === 1 ? 4 : 6, { ever: true });
     if (s === 3) scatterFruits(m, cy, R, 13, (x, y, z, i) => m.sphere(0.088, { p: [x, y, z], s: [1, 0.85, 1.25], r: [0, i, 0.3], c: 0xf8e02a, c2: 0xfff06a, seg: 8 }), 10);
   },
   coconut(m, s) {
@@ -308,36 +322,32 @@ const treeBuilders = {
   pine(m, s) {
     const k = TS[s];
     if (s === 0) return sapling(m, 0x6a4a2a, 0x2f6a3a);
-    m.cyl(0.05 * k + 0.02, 0.09 * k + 0.02, 0.5 * k + 0.2, { c: 0x6a4a2a, seg: 6 });
-    const tiers = s === 1 ? 3 : 5;
-    for (let i = 0; i < tiers; i++) {
-      const t = i / tiers;
-      const r = (0.72 - t * 0.5) * (0.5 + 0.5 * k), h = 0.6 * k + 0.2;
-      m.cone(r, h, { p: [0, (0.28 + i * 0.36 * k) * (0.6 + k * 0.4) + 0.2, 0], c: i % 2 ? 0x2a6a3a : 0x2f7a3e, c2: 0x4a9a52, seg: 8, flat: true, jit: 0.02, seed: i, vary: 0.05, ao: 0.3 });
-    }
+    m.cyl(0.02, 0.09 * k + 0.02, 2.0 * k + 0.2, { c: 0x5c4028, seg: 7 });
+    m.needles({ y: 0.28 * k + 0.12, h: 1.95 * k + 0.35, r: 0.78 * k + 0.08, n: s === 1 ? 110 : 230, tiers: s === 1 ? 4 : 7, size: 0.33 * k + 0.1, c: 0x25502e, c2: 0x5d8c48, seed: 9 });
   },
   birch(m, s) {
     const k = TS[s];
     if (s === 0) return sapling(m, 0xe6e2d4, 0x94d060);
     const cf = (x, y, z) => (Math.sin(y * 21 + x * 90) > 0.86 ? 0x3a3630 : 0xece8dc);
-    m.cyl(0.05 * k + 0.02, 0.07 * k + 0.02, 1.15 * k + 0.3, { seg: 7, cf });
+    { const g = new THREE.CylinderGeometry(0.03 * k + 0.015, 0.07 * k + 0.02, 1.75 * k + 0.3, 8, 26); g.translate(0, (1.75 * k + 0.3) / 2, 0); m.add(g, { cf }); }
+    for (let i = 0; i < 7; i++) { const a = i * 2.4, y = 0.85 * k + 0.25 + i * 0.1 * k, L = 0.34 * k + 0.08; m.tube([[0, y, 0], [Math.sin(a) * L * 0.5, y + L * 0.45, Math.cos(a) * L * 0.5], [Math.sin(a) * L, y + L * 1.05, Math.cos(a) * L]], 0.012, { c: 0xb8b0a0, seg: 3, tseg: 3 }); }
     const cy = 1.0 * k + 0.35, R = 0.42 * k + 0.1;
-    blobAt(m, 0, cy + R * 0.7, 0, R * 0.7, 0x86c04a, 0xb2e060, 81);
-    blobAt(m, R * 0.35, cy + R * 0.2, 0.1, R * 0.5, 0x7ab844, 0xa8d858, 82);
-    blobAt(m, -R * 0.3, cy + R * 0.35, -0.1, R * 0.5, 0x7ab844, 0xa8d858, 83);
-    blobAt(m, 0.05, cy + R * 1.3, 0, R * 0.42, 0x94cc54, 0xbcea68, 84);
+    blobAt(m, 0, cy + R * 0.7, 0, R * 0.72, 0x6d9a38, 0xb8d062, 81, { size: 0.5 });
+    blobAt(m, R * 0.4, cy + R * 0.15, 0.1, R * 0.5, 0x628f34, 0xaeca5a, 82, { size: 0.5 });
+    blobAt(m, -R * 0.35, cy + R * 0.35, -0.1, R * 0.52, 0x628f34, 0xaeca5a, 83, { size: 0.5 });
+    blobAt(m, 0.05, cy + R * 1.4, 0, R * 0.46, 0x7aa540, 0xc2d86c, 84, { size: 0.5 });
   },
   maple(m, s) {
     const k = TS[s];
     if (s === 0) return sapling(m, 0x6a4a3a, 0xe0603a);
     trunkOf(m, 0.85 * k + 0.2, 0.08 * k + 0.02, 0x6a4a36);
-    roundCanopy(m, 0.85 * k + 0.35, 0.6 * k + 0.1, 0xd84a20, 0xf08a30, 91, s === 1 ? 4 : 7);
+    roundCanopy(m, 0.85 * k + 0.35, 0.6 * k + 0.1, 0xb03a1c, 0xe8843a, 91, s === 1 ? 4 : 7);
   },
   sakura(m, s) {
     const k = TS[s];
     if (s === 0) return sapling(m, 0x5a3a30, 0xf4a8c0);
     trunkOf(m, 0.75 * k + 0.2, 0.08 * k + 0.02, 0x5a3a30, 0.08);
-    roundCanopy(m, 0.8 * k + 0.35, 0.62 * k + 0.1, 0xf288ac, 0xffc8da, 101, s === 1 ? 4 : 7);
+    roundCanopy(m, 0.8 * k + 0.35, 0.62 * k + 0.1, 0x4b7a34, 0x92b650, 101, s === 1 ? 4 : 7, { alt: 0xee8fb4, alt2: 0xffdbe8 });
   },
 };
 
@@ -358,27 +368,25 @@ registerModels('tree', (id, stage) => {
 const wildBuilders = {
   bush(m, v) {
     const rng = mulberry32(v * 7 + 1);
-    const cols = [[0x3f8a3a, 0x68b04c], [0x4a9a3e, 0x7cc452], [0x367a36, 0x5a9a44]][v % 3];
+    const cols = [[0x3f6f2e, 0x86ab48], [0x4a7a30, 0x98b850], [0x35622c, 0x749c44]][v % 3];
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU;
-      blobAt(m, Math.sin(a) * 0.22, 0.22 + rng() * 0.05, Math.cos(a) * 0.22, 0.24 + rng() * 0.05, cols[0], cols[1], v * 10 + i);
+      blobAt(m, Math.sin(a) * 0.22, 0.22 + rng() * 0.05, Math.cos(a) * 0.22, 0.24 + rng() * 0.05, cols[0], cols[1], v * 10 + i, { dense: 0.75 });
     }
-    blobAt(m, 0, 0.36, 0, 0.3, cols[0], cols[1], v * 10 + 9);
+    blobAt(m, 0, 0.36, 0, 0.3, cols[0], cols[1], v * 10 + 9, { dense: 0.9 });
     if (v % 3 === 1) for (let i = 0; i < 6; i++) m.sphere(0.03, { p: [Math.sin(i * 1.1) * 0.35, 0.28 + (i % 3) * 0.08, Math.cos(i * 1.1) * 0.35], c: 0xd8283a, seg: 5 });
   },
   rock(m, v) {
-    const rng = mulberry32(v * 13 + 5);
-    const gray = [0x8b8f94, 0x9a9690, 0x7a8088][v % 3];
-    m.ico(0.36, { p: [0, 0.2, 0], s: [1.15, 0.72, 1], c: gray, c2: shade(gray, 1.25), jit: 0.05, seed: v, detail: 1, vary: 0.05, ao: 0.4 });
-    m.ico(0.2, { p: [0.3, 0.1, 0.12], s: [1, 0.7, 1], c: shade(gray, 0.92), c2: shade(gray, 1.15), jit: 0.03, seed: v + 5, detail: 1, vary: 0.05, ao: 0.3 });
-    if (v % 2 === 0) m.ico(0.14, { p: [-0.28, 0.07, 0.22], s: [1, 0.7, 1], c: shade(gray, 1.05), jit: 0.02, seed: v + 9, detail: 0 });
-    if (v % 3 === 1) m.ico(0.22, { p: [0.02, 0.36, 0], s: [1.1, 0.35, 1], c: 0x5c8a3c, jit: 0.02, seed: v, detail: 1 });
+    const gray = [0x8b8a86, 0x97928a, 0x7c8084][v % 3];
+    m.rock(0.40, { p: [0, 0.17, 0], s: [1.15, 0.85, 1], c: gray, moss: v % 3 === 1 ? 1.1 : 0.5, seed: v + 1 });
+    m.rock(0.22, { p: [0.32, 0.08, 0.12], s: [1, 0.85, 1], c: shade(gray, 0.94), seed: v + 6, detail: 2 });
+    if (v % 2 === 0) m.rock(0.15, { p: [-0.3, 0.05, 0.22], c: shade(gray, 1.05), seed: v + 9, detail: 2 });
   },
   boulder(m, v) {
-    const gray = 0x858a90;
-    m.ico(0.6, { p: [0, 0.34, 0], s: [1.1, 0.75, 1], c: gray, c2: shade(gray, 1.3), jit: 0.08, seed: 3 + v, detail: 1, vary: 0.06, ao: 0.4 });
-    m.ico(0.32, { p: [0.42, 0.18, 0.2], s: [1, 0.75, 1], c: shade(gray, 0.9), c2: shade(gray, 1.15), jit: 0.05, seed: 9 + v, detail: 1, vary: 0.05 });
-    m.ico(0.3, { p: [0.05, 0.62, -0.05], s: [1.2, 0.3, 1.1], c: 0x64983f, jit: 0.03, seed: 4, detail: 1 });
+    m.rock(0.70, { p: [0, 0.32, 0], s: [1.1, 0.9, 1], c: 0x84847f, moss: 1.0, seed: 3 + v });
+    m.rock(0.36, { p: [0.46, 0.15, 0.22], s: [1, 0.85, 1], c: 0x7a7a76, moss: 0.5, seed: 9 + v });
+    m.rock(0.2, { p: [-0.45, 0.07, 0.32], c: 0x8e8c86, seed: 14 + v, detail: 2 });
+    m.foliage({ p: [-0.42, 0.12, -0.2], r: 0.2, n: 12, size: 0.2, c: 0x3f6f2e, c2: 0x86ab48, seed: v + 3 });
   },
   stump(m, v) {
     const c = 0x7a5533;

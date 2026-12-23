@@ -306,6 +306,8 @@ export class HouseMode {
     game.rig = this.rig;
     this.buildRoom();
     this.rebuildItems();
+    game.vehicles.setVisible(false); game.visitors.setVisible(false);
+    game.post.farm = false;
     game.post.setScene(this.scene, this.rig.camera);
     game.fx.setCamera(this.rig.camera);
     // 玩家进屋
@@ -345,6 +347,8 @@ export class HouseMode {
     document.body.classList.remove('in-house');
     game.rig = game.farmRig;
     this.showBar();
+    game.vehicles.setVisible(true); game.visitors.setVisible(true);
+    game.post.farm = true;
     game.post.setScene(game.scene, game.rig.camera);
     game.fx.setCamera(game.rig.camera);
     const [fi, fj] = game.world.doorFront();
@@ -414,9 +418,9 @@ export class HouseMode {
     const sky = this.game.sky;
     const night = sky.night;
     const day = 1 - night;
-    this.hemi.intensity = lerp(0.42, 1.15, day) * (1 - sky.cloudy * 0.2);
+    this.hemi.intensity = lerp(1.0, 1.25, day) * (1 - sky.cloudy * 0.2);
     this.hemi.color.set(0xfff2dc).lerp(new THREE.Color(0x6a78b0), night * 0.7);
-    this.sun.intensity = 2.6 * day * (1 - sky.cloudy * 0.4) + 0.25;
+    this.sun.intensity = 2.6 * day * (1 - sky.cloudy * 0.4) + 0.55 * night + 0.25;
     this.sun.color.copy(sky.sunLight.color);
     if (night > 0.5) this.sun.color.set(0x8aa0e8);
     const bg = this.scene.background;

@@ -17,6 +17,7 @@ export function t(key, ...args) {
 }
 export const nm = (o) => (o && typeof o === 'object' ? o[lang] || o.zh : o);
 export const getLang = () => lang;
+try { document.documentElement.lang = lang; } catch (e) {}
 export function setLang(l) {
   lang = l;
   try { localStorage.setItem('hf-lang', l); } catch (e) {}

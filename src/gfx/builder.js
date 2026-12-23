@@ -10,8 +10,9 @@
      glow:true 放入发光层(夜晚点亮)   seg:分段数
    ============================================================ */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hash3, TAU } from '../core/util.js';
+import { LeafSet } from './foliage.js';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -80,7 +81,11 @@ export class Model {
     this.glowParts = [];
     this._geo = null;
     this._glow = null;
+    this.leaves = null;
   }
+  /* 叶簇(见 foliage.js) */
+  foliage(o) { (this.leaves ||= new LeafSet()).blob(o); return this; }
+  needles(o) { (this.leaves ||= new LeafSet()).cone(o); return this; }
 
   /* 添加任意几何体(调用者传入新建的几何体,会被就地修改) */
   add(geo, o = {}) {
@@ -163,6 +168,11 @@ export class Model {
     if (g.attributes.position) this.add(g.clone(), { ...o, c: undefined });
     const gg = model.buildGlow();
     if (gg) this.add(gg.clone(), { ...o, c: undefined, glow: true });
+    if (model.leaves) {
+      const p = o.p || [0, 0, 0], r = o.r || [0, 0, 0], sc = o.s === undefined ? [1, 1, 1] : typeof o.s === 'number' ? [o.s, o.s, o.s] : o.s;
+      _m.compose(_p.set(...p), _q.setFromEuler(_e.set(r[0], r[1], r[2], 'YXZ')), _s.set(...sc));
+      (this.leaves ||= new LeafSet()).add(model.leaves, _m);
+    }
     return this;
   }
 
@@ -218,6 +228,10 @@ export class Model {
   tube(points, radius, o = {}) {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
     const g = new THREE.TubeGeometry(curve, o.tseg || 10, radius, o.seg || 5, false);
+    if (o.taper !== undefined) {      // 向末端收细
+      const P = g.attributes.position, S = o.tseg || 10, R = (o.seg || 5) + 1, c = new THREE.Vector3();
+      for (let i = 0; i <= S; i++) { curve.getPointAt(i / S, c); const k = 1 + (o.taper - 1) * (i / S); for (let j = 0; j < R; j++) { const q = i * R + j; P.setXYZ(q, c.x + (P.getX(q) - c.x) * k, c.y + (P.getY(q) - c.y) * k, c.z + (P.getZ(q) - c.z) * k); } }
+    }
     return this.add(g, o);
   }
   /* 三角棱柱(人字屋顶):底宽 w,进深 d,高 h;沿 z 拉伸,底面在 y=0 */
@@ -260,6 +274,87 @@ export class Model {
     return this.add(g, o);
   }
 
+  /* 石头:球面被几个随机平面削过,再加细小起伏;法线平滑但保留棱线。moss:顶部青苔量 */
+  rock(r, o = {}) {
+    const g0 = new THREE.IcosahedronGeometry(1, o.detail ?? 3);
+    g0.deleteAttribute('uv'); g0.deleteAttribute('normal');
+    const g = mergeVertices(g0, 1e-4), P = g.attributes.position, sd = (o.seed || 0) * 13 + 1;
+    const cuts = [];
+    for (let i = 0; i < 9; i++) { const u = hash3(i, 1, sd) * 2 - 1, a = hash3(i, 2, sd) * TAU, q = Math.sqrt(1 - u * u); cuts.push([q * Math.cos(a), u, q * Math.sin(a), 0.62 + hash3(i, 3, sd) * 0.26]); }
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      let k = 1;
+      for (const c of cuts) { const d = x * c[0] + y * c[1] + z * c[2]; if (d * k > c[3]) k = c[3] / d; }
+      k *= 1 + (hash3(Math.round(x * 90), Math.round(y * 90), Math.round(z * 90), sd) - 0.5) * 0.035;
+      P.setXYZ(i, x * k * r * 1.12, y * k * r * 1.12, z * k * r * 1.12);
+    }
+    g.computeVertexNormals();
+    const N = g.attributes.normal, base = col(o.c ?? 0x8a8c8c), top = col(o.c2 ?? shade(base, 1.22)), moss = new THREE.Color(0x5f7f38), CC = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      const ny = N.getY(i), h = P.getY(i) / r;
+      _c1.copy(base).lerp(top, Math.max(0, ny) * 0.7 + 0.15).multiplyScalar(0.72 + 0.28 * Math.min(1, h * 0.8 + 0.9));
+      _c1.multiplyScalar(0.92 + hash3(i, 5, sd) * 0.16);
+      if (o.moss) _c1.lerp(moss, Math.max(0, Math.min(1, (ny - 1.05 + o.moss * 0.7 + (hash3(Math.round(P.getX(i) / r * 3), 7, Math.round(P.getZ(i) / r * 3), sd) - 0.5) * 0.6) * 3)) * 0.85);
+      CC[i * 3] = _c1.r; CC[i * 3 + 1] = _c1.g; CC[i * 3 + 2] = _c1.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(CC, 3));
+    return this.add(g, { p: o.p, r: o.r, s: o.s });
+  }
+  /* 瓦片人字屋顶:参数与 prism 相同,屋脊沿 z */
+  roof(w, d, h, o = {}) {
+    const m = new Model(), c = o.c, sd = o.seed || 3;
+    const th = Math.atan2(h, w / 2), L = Math.hypot(w / 2, h), t = o.tile || Math.min(0.19, Math.max(0.07, w * 0.085));
+    for (const s of [-1, 1]) m.box(L, t * 0.22, d * 0.99, { p: [s * w / 4, h / 2, 0], r: [0, 0, -s * th], mid: true, c: shade(c, 0.42) });
+    if (o.gable !== false) m.prism(w * 0.88, d * 0.84, h * 0.88, { c: o.gable ?? shade(c, 0.55) });
+    const rows = Math.max(3, Math.round(L / (t * 0.95))), rl = L / rows, cols = Math.max(3, Math.round(d / (t * 1.15))), cw = d / cols;
+    for (const s of [-1, 1]) for (let i = 0; i < rows; i++) for (let j = 0; j <= cols; j++) {
+      const off = i % 2 ? 0.5 : 0; if (!off && j === cols) continue;
+      let z = -d / 2 + (j + 0.5 - (off ? 0.5 : 0)) * cw, ww = cw * 0.95;
+      if (off && (j === 0 || j === cols)) { ww *= 0.5; z += j ? -cw * 0.25 : cw * 0.25; }
+      const q = (i + 0.5) * rl, r1 = hash3(i, j, s + 5, sd), px = s * (w / 2 - Math.cos(th) * q), py = Math.sin(th) * q;
+      const g = new THREE.BoxGeometry(rl * 1.32, t * 0.17, ww);
+      m.add(g, { p: [px + s * Math.sin(th) * t * 0.10, py + Math.cos(th) * t * 0.10, z], r: [0, 0, -s * (th - 0.085)], c: shade(c, 0.80 + r1 * 0.34 + (r1 > 0.93 ? -0.18 : 0)) });
+    }
+    const rc = Math.max(4, Math.round(d / (t * 1.5)));
+    for (let i = 0; i < rc; i++) m.cyl(t * 0.36, t * 0.42, d / rc * 1.08, { p: [0, h + t * 0.02, -d / 2 + (i + 0.5) * d / rc], r: [Math.PI / 2, 0, 0], mid: true, c: shade(c, 0.72 + hash3(i, 1, sd) * 0.14), seg: 7 });
+    return this.addModel(m, { p: o.p, r: o.r });
+  }
+  /* 瓦片锥顶(凉亭 / 风车) */
+  coneRoof(R, h, o = {}) {
+    const m = new Model(), c = o.c, seg = o.seg || 24, t = o.tile || 0.16, L = Math.hypot(R, h), th = Math.atan2(h, R), rows = Math.max(4, Math.round(L / t));
+    m.cone(R * 0.97, h * 0.97, { c: shade(c, 0.45), seg });
+    const poly = (a) => o.poly ? Math.cos(Math.PI / seg) / Math.cos(((a % (TAU / seg)) + TAU / seg) % (TAU / seg) - Math.PI / seg) : 1;
+    for (let i = 0; i < rows; i++) {
+      const q = (i + 0.5) / rows, r = R * (1 - q), n = Math.max(5, Math.round((TAU * r) / (t * 1.12)));
+      for (let j = 0; j < n; j++) {
+        const a = ((j + (i % 2) * 0.5) / n) * TAU, rr = r * poly(a), v = hash3(i, j, 4, o.seed || 1);
+        const g = new THREE.BoxGeometry((TAU * rr) / n * 0.96, t * 0.16, (L / rows) * 1.35);
+        m.add(g, { p: [Math.sin(a) * (rr + 0.015), q * h + 0.015, Math.cos(a) * (rr + 0.015)], r: [th - 0.08, a, 0], c: shade(c, 0.80 + v * 0.34) });
+      }
+    }
+    return this.addModel(m, { p: o.p, r: o.r });
+  }
+  /* 碎石墙基:沿矩形周边两层石块 */
+  stones(w, d, h, o = {}) {
+    const rows = o.rows || 2, rh = h / rows, sd = o.seed || 1;
+    for (let k = 0; k < rows; k++) for (const [len, fix, ax] of [[w, d / 2, 0], [w, -d / 2, 0], [d, w / 2, 1], [d, -w / 2, 1]]) {
+      const n = Math.max(2, Math.round(len / (rh * 1.7)));
+      for (let i = 0; i < n; i++) {
+        const u = -len / 2 + (i + 0.5 + (k % 2 ? 0.35 : -0.1)) * (len / n), v = hash3(i, k, ax * 2 + (fix > 0 ? 1 : 0), sd);
+        const c = shade(o.c || 0x92928e, 0.80 + v * 0.36);
+        const s = [(len / n) * 0.96, rh * 0.94, 0.12 + v * 0.04];
+        this.rbox(ax ? s[2] : s[0], s[1], ax ? s[0] : s[2], 0.03, { p: [ax ? fix : Math.min(len / 2 - s[0] / 2, Math.max(-len / 2 + s[0] / 2, u)), k * rh + (o.y || 0), ax ? Math.min(len / 2 - s[0] / 2, Math.max(-len / 2 + s[0] / 2, u)) : fix], c });
+      }
+    }
+    return this;
+  }
+  /* 竖木板墙:一面。x 宽 w 高 h,朝 +z */
+  planks(w, h, o = {}) {
+    const m = new Model(), n = Math.max(2, Math.round(w / (o.pw || 0.17)));
+    for (let i = 0; i < n; i++) { const v = hash3(i, 3, 1, o.seed || 2); m.box((w / n) * 0.94, h, 0.045 + v * 0.012, { p: [-w / 2 + (i + 0.5) * w / n, 0, 0], c: shade(o.c, 0.84 + v * 0.26), ao: 0.18 }); }
+    return this.addModel(m, { p: o.p, r: o.r });
+  }
+
   around(n, fn, start = 0) {
     for (let i = 0; i < n; i++) fn((i / n) * TAU + start, i);
     return this;
@@ -275,6 +370,7 @@ export class Model {
     }
     return this._geo;
   }
+  buildLeaves() { return this.leaves ? (this._leaf ||= this.leaves.build()) : null; }
   buildGlow() {
     if (!this.glowParts.length) return null;
     if (!this._glow) {

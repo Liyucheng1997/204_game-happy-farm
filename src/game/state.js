@@ -28,6 +28,9 @@ export class PlayerState {
     this.houseStyle = { wall: 0, roof: 0 };
     this.parcelsBought = 0;
     this.playSeconds = 0;
+    this.vehicles = {};              // 已拥有的载具 {id:{x,z,yaw}}
+    this.friends = {};               // 村民好感
+    this.orders = [];                // 进行中的订单
     this.selected = { seed: { kind: 'crop', id: 'radish' }, tool: 'hand' };
   }
   get xpToNext() { return this.level >= MAX_LEVEL ? Infinity : xpNeed(this.level); }
@@ -73,12 +76,14 @@ export class PlayerState {
   discover(cat, id) {
     if (!this.kinds[cat][id]) {
       this.kinds[cat][id] = 1;
+      events.emit('collect', cat, id);
       if (!this.silent) events.emit('discover', cat, id);
       const n = Object.keys(this.kinds[cat]).length;
       this.checkStat(cat + 'Kinds', n);
       return true;
     }
     this.kinds[cat][id]++;
+    events.emit('collect', cat, id);
     return false;
   }
   setStat(name, v) {
@@ -160,6 +165,7 @@ export class PlayerState {
       toolTier: this.toolTier, stats: this.stats, kinds: this.kinds, questsDone: this.questsDone,
       achievements: this.achievements, houseLevel: this.houseLevel, houseStyle: this.houseStyle,
       parcelsBought: this.parcelsBought, playSeconds: this.playSeconds, selected: this.selected,
+      vehicles: this.vehicles, friends: this.friends, orders: this.orders,
     };
   }
   load(d) {

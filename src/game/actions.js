@@ -38,6 +38,8 @@ export class Actions {
         if (!e) return false;
         if (e.kind === 'crop' || e.kind === 'flower') return cropStage(e) >= 3;
         if (e.kind === 'tree') return treeStage(e) >= 3;
+        if (e.kind === 'giant') return true;
+        if (e.kind === 'decor' && e.type === 'firework') return !(e._cd > 0);
         if (e.kind === 'decor' && e.type === 'beehive') return (e.timer || 0) >= DECOR.beehive.product.time;
         if (e.kind === 'decor' && e.type === 'mailbox') return e.day !== this.ctx.dayCount;
         return e.kind === 'wild' && e.type === 'mushroom';
@@ -63,7 +65,9 @@ export class Actions {
       if (e && e.kind === 'house') return [{ i, j, ok: true, enter: true }];
     }
     const area = tool === 'shovel' ? [[i, j]] : this.area(tool, i, j);
-    return area.map(([a, b]) => ({ i: a, j: b, ok: this.valid(tool, a, b), inb: inB(a, b) && !!w.owned[idx(a, b)] }));
+    const list = area.map(([a, b]) => ({ i: a, j: b, ok: this.valid(tool, a, b), inb: inB(a, b) && !!w.owned[idx(a, b)] }));
+    // “手”只标出能收的格子,避免大范围手套时满屏方框
+    return tool === 'hand' ? list.filter((c) => c.ok || (c.i === i && c.j === j)) : list;
   }
 
   reportFail(res) {

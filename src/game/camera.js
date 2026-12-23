@@ -11,11 +11,13 @@ export class CameraRig {
     this.pitch = 0.92; this.pitchGoal = 0.92;
     this.dist = 17; this.distGoal = 17;
     this.minDist = 6; this.maxDist = 36;
-    this.minPitch = 0.3; this.maxPitch = 1.3;
+    this.minPitch = 0.12; this.maxPitch = 1.3;
     this.bounds = { x: 21, z: 21 };
     this.fly = null;
     this.shake = 0;
     this.follow = true;
+    this.lookUp = false;
+    this.groundFn = null;           // 地形高度,防止镜头钻地
     this.offsetY = 0.6;
   }
   setAspect(a) { this.camera.aspect = a; this.camera.updateProjectionMatrix(); }
@@ -35,6 +37,7 @@ export class CameraRig {
   forward(out = new THREE.Vector3()) { return out.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
   right(out = new THREE.Vector3()) { return out.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); }
   flyTo(x, z, dur = 1.2, hold = 1.0) {
+    if (this.lookUp) return;
     this.fly = { from: this.goal.clone(), to: new THREE.Vector3(x, this.offsetY, z), t: 0, dur, hold };
   }
   update(dt, followPos) {
@@ -59,6 +62,7 @@ export class CameraRig {
       this.target.y + Math.sin(this.pitch) * this.dist,
       this.target.z + Math.cos(this.yaw) * cp * this.dist
     );
+    if (this.groundFn) { const g = this.groundFn(this.camera.position.x, this.camera.position.z); this.camera.position.y = Math.max(this.camera.position.y, Math.max(g, -0.9) + 0.45); }
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt);
       this.camera.position.x += (Math.random() - 0.5) * this.shake * 0.4;

@@ -3,7 +3,8 @@
    模型通过 registry 按 key 惰性构建,如 'crop:radish:2'
    ============================================================ */
 import * as THREE from 'three';
-import { MAT, glowMat } from './materials.js';
+import { WORLD_MAT, glowMat } from './materials.js';
+import { leafMat, leafDepthMat } from './foliage.js';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -32,6 +33,7 @@ export function getDef(key) {
     key,
     geo: res.model.build(),
     glow: res.model.buildGlow(),
+    leaf: res.model.buildLeaves(),
     mat: res.mat || 'solid',
     shadow: res.shadow !== false,
     receive: res.receive !== false,
@@ -44,75 +46,53 @@ export function hasModel(key) {
   try { getDef(key); return true; } catch (e) { return false; }
 }
 
+/* 一种模型的实例组:实体 / 发光 / 树叶 三个 InstancedMesh 共用同一份矩阵 */
 class Group {
   constructor(layer, def, cap = 32) {
     this.layer = layer;
     this.def = def;
-    this.cap = cap;
     this.count = 0;
-    this.solid = null;
-    this.glow = null;
-    this._make(cap, null);
+    this.meshes = [];
+    this._make(cap);
   }
-  _make(cap, old) {
-    const def = this.def;
-    const mk = (geo, mat) => {
-      const im = new THREE.InstancedMesh(geo, mat, cap);
+  _make(cap) {
+    const def = this.def, layer = this.layer;
+    const old = this.matrix;
+    this.matrix = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16).setUsage(THREE.DynamicDrawUsage);
+    this.tint = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage);
+    if (old) { this.matrix.array.set(old.array); this.tint.array.set(this._oldTint.array); }
+    this._oldTint = this.tint;
+    for (const m of this.meshes) { layer.root.remove(m); m.dispose(); }
+    this.meshes = [];
+    const mk = (geo, mat, cast, recv, tinted) => {
+      if (!geo || !geo.attributes.position) return null;
+      const im = new THREE.InstancedMesh(geo, mat, 0);
       im.frustumCulled = false;
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
-      im.instanceColor.setUsage(THREE.DynamicDrawUsage);
-      im.castShadow = def.shadow;
-      im.receiveShadow = def.receive;
-      im.count = 0;
+      im.instanceMatrix = this.matrix;
+      if (tinted) im.instanceColor = this.tint;
+      im.castShadow = cast && layer.shadowsOn !== false; im.receiveShadow = recv;
+      im.userData.cast = cast;
+      layer.root.add(im); this.meshes.push(im);
       return im;
     };
-    const oldS = this.solid, oldG = this.glow;
-    this.solid = mk(def.geo, MAT[def.mat]());
-    this.layer.root.add(this.solid);
-    if (def.glow) {
-      this.glow = mk(def.glow, glowMat());
-      this.glow.castShadow = false;
-      this.glow.receiveShadow = false;
-      this.layer.root.add(this.glow);
-    }
-    if (oldS) {
-      this.solid.instanceMatrix.array.set(oldS.instanceMatrix.array);
-      this.solid.instanceColor.array.set(oldS.instanceColor.array);
-      this.layer.root.remove(oldS);
-      oldS.dispose();
-    }
-    if (oldG && this.glow) {
-      this.glow.instanceMatrix.array.set(oldG.instanceMatrix.array);
-      this.glow.instanceColor.array.set(oldG.instanceColor.array);
-      this.layer.root.remove(oldG);
-      oldG.dispose();
-    }
+    this.solid = mk(def.geo, WORLD_MAT[def.mat](), def.shadow, def.receive, true);
+    this.glow = mk(def.glow, glowMat(), false, false, false);
+    this.leaf = mk(def.leaf, leafMat(), def.shadow, true, false);
+    if (this.leaf) this.leaf.customDepthMaterial = leafDepthMat();
     this.cap = cap;
   }
   push(m, r, g, b) {
-    if (this.count >= this.cap) this._make(this.cap * 2, true);
+    if (this.count >= this.cap) this._make(this.cap * 2);
     const i = this.count++;
-    m.toArray(this.solid.instanceMatrix.array, i * 16);
-    const ca = this.solid.instanceColor.array;
+    m.toArray(this.matrix.array, i * 16);
+    const ca = this.tint.array;
     ca[i * 3] = r; ca[i * 3 + 1] = g; ca[i * 3 + 2] = b;
-    if (this.glow) {
-      m.toArray(this.glow.instanceMatrix.array, i * 16);
-      const cg = this.glow.instanceColor.array;
-      cg[i * 3] = 1; cg[i * 3 + 1] = 1; cg[i * 3 + 2] = 1;
-    }
   }
   finish() {
     const n = this.count;
-    this.solid.count = n;
-    this.solid.visible = n > 0;
-    this.solid.instanceMatrix.needsUpdate = true;
-    this.solid.instanceColor.needsUpdate = true;
-    if (this.glow) {
-      this.glow.count = n;
-      this.glow.visible = n > 0;
-      this.glow.instanceMatrix.needsUpdate = true;
-    }
+    for (const m of this.meshes) { m.count = n; m.visible = n > 0; }
+    this.matrix.clearUpdateRanges(); this.matrix.addUpdateRange(0, n * 16); this.matrix.needsUpdate = true;
+    this.tint.clearUpdateRanges(); this.tint.addUpdateRange(0, n * 3); this.tint.needsUpdate = true;
   }
 }
 
@@ -145,9 +125,7 @@ export class InstanceLayer {
     for (const g of this.groups.values()) g.finish();
   }
   setShadows(on) {
-    for (const g of this.groups.values()) {
-      g.solid.castShadow = on && g.def.shadow;
-    }
     this.shadowsOn = on;
+    for (const g of this.groups.values()) for (const m of g.meshes) m.castShadow = on && m.userData.cast;
   }
 }

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { DECOR, DECOR_CATS, CAT_NAMES, PONDS } from '../game/data.js';
 import { P, events } from '../game/state.js';
 import { getDef } from '../gfx/instances.js';
+import { leafMat } from '../gfx/foliage.js';
 import { DECOR_PARTS } from '../models/decor.js';
 import { t, nm } from './i18n.js';
 import { icon } from './svg.js';
@@ -153,6 +154,7 @@ export class BuildMode {
     const m = new THREE.Mesh(def.geo, this.mats.ok);
     m.userData.main = true;
     this.ghost.add(m);
+    if (def.leaf) this.ghost.add(new THREE.Mesh(def.leaf, leafMat()));
     if (def.glow) this.ghost.add(new THREE.Mesh(def.glow, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6 })));
   }
   hover(h) {

@@ -43,6 +43,18 @@ export const FLOWERS = {
   hydrangea: { name: N('绣球花', 'Hydrangea'), level: 16, cost: 220, sell: 620, xp: 74, grow: 380, regrow: 220, color: '#5a86e8' },
 };
 
+/* 当季作物:长得快 20%,售价高 15%。温室附近全年算当季 */
+const IN_SEASON = {
+  spring: ['radish', 'lettuce', 'potato', 'cabbage', 'strawberry', 'tulip', 'daisy', 'lily'],
+  summer: ['tomato', 'corn', 'chili', 'watermelon', 'blueberry', 'pineapple', 'sunflower', 'lavender', 'hydrangea'],
+  autumn: ['pumpkin', 'eggplant', 'grape', 'wheat', 'carrot', 'rose', 'cosmos'],
+  winter: ['cabbage', 'carrot', 'radish', 'wheat', 'potato'],
+};
+for (const [s, ids] of Object.entries(IN_SEASON)) for (const id of ids) { const d = CROPS[id] || FLOWERS[id]; (d.season ||= []).push(s); }
+export const SEASON_GROW = 1.2, SEASON_SELL = 1.15;
+/* 能长成巨型的作物(3×3 全部成熟时有几率合体):模型放大倍数 */
+export const GIANT = { pumpkin: 3.5, watermelon: 3.4, cabbage: 4.2, radish: 5.2, lettuce: 4.6, pineapple: 3.0, strawberry: 5.0, carrot: 4.2 };
+
 /* ---------- 树:grow=长成树需要的秒数;fruit=结果间隔;ornamental=观赏树(不结果) ---------- */
 export const TREES = {
   apple:   { name: N('苹果树', 'Apple Tree'),   level: 4,  cost: 90,   sell: 70,  xp: 9,  grow: 240, fruit: 120, color: '#e0282e', fruitName: N('苹果', 'Apple') },
@@ -152,6 +164,10 @@ export const DECOR = {};
   D('arch',      'deco', '玫瑰拱门', 'Rose Arch', 7, 360, 1, 1, { block: false }),
   D('statue',    'deco', '石像', 'Stone Statue', 8, 700, 1, 1),
   D('fountain',  'deco', '喷泉', 'Fountain', 9, 1500, 3, 3, { fx: 'fountain' }),
+  D('snowman',   'deco', '雪人', 'Snowman', 3, 90, 1, 1),
+  D('lights',    'deco', '彩灯柱', 'String Lights', 5, 90, 1, 1, { light: true }),
+  D('xmastree',  'deco', '圣诞树', 'Holiday Tree', 6, 420, 2, 2, { light: true }),
+  D('firework',  'deco', '烟花筒', 'Firework Box', 4, 60, 1, 1),
   // 功能
   D('sprinkler', 'func', '洒水器', 'Sprinkler', 4, 160, 1, 1, { radius: 2 }),
   D('beehive',   'func', '蜂箱', 'Beehive', 5, 240, 1, 1, { product: { name: N('蜂蜜', 'Honey'), sell: 90, xp: 10, time: 110 } }),
@@ -224,8 +240,6 @@ export const PARCEL_MAP = [
 export const parcelCost = (bought) => Math.round((260 * Math.pow(1.62, bought)) / 10) * 10;
 export const parcelLevel = (bought) => Math.min(30, 2 + bought * 2);
 
-/* ---------- 天气 ---------- */
-export const WEATHER = ['clear', 'clear', 'clear', 'cloudy', 'rain'];
 
 /* ---------- 任务(引导 + 长期目标) ---------- */
 // type: till / plant / water / harvest / clear / coins / level / animal / product / fish / catch / place / buyland / pond / house
@@ -245,6 +259,9 @@ export const QUESTS = [
   { id: 'q_fishstock',type: 'stock',   n: 3,  reward: { coins: 200, xp: 70 },  name: N('放养鱼苗', 'Stock the Pond'),   desc: N('放养 3 条鱼', 'Stock 3 fish') },
   { id: 'q_catch',    type: 'catch',   n: 5,  reward: { coins: 300, xp: 90 },  name: N('钓鱼达人', 'Angler'),           desc: N('钓到 5 条鱼', 'Catch 5 fish') },
   { id: 'q_land',     type: 'buyland', n: 1,  reward: { coins: 300, xp: 100 }, name: N('扩张领地', 'Expand'),          desc: N('开垦 1 块新土地', 'Buy 1 new land parcel') },
+  { id: 'q_order',    type: 'orders',  n: 2,  reward: { coins: 260, xp: 80 },  name: N('邻里往来', 'Good Neighbors'),   desc: N('完成 2 份村民订单', 'Fulfil 2 villager orders') },
+  { id: 'q_fly',      type: 'fly',     n: 1,  reward: { coins: 300, xp: 100 }, name: N('飞上天空', 'Take to the Sky'),  desc: N('在商店买下热气球并升空', 'Buy the balloon and fly') },
+  { id: 'q_drive',    type: 'drive',   n: 1,  reward: { coins: 400, xp: 120 }, name: N('农机上路', 'Heavy Machinery'),  desc: N('在商店买下拖拉机并开起来', 'Buy the tractor and drive it') },
   { id: 'q_lv8',      type: 'level',   n: 8,  reward: { coins: 600, xp: 0 },   name: N('小有名气', 'Rising Farmer'),    desc: N('达到 8 级', 'Reach level 8') },
   { id: 'q_house',    type: 'house',   n: 2,  reward: { coins: 500, xp: 150 }, name: N('升级住宅', 'Bigger House'),     desc: N('把房子升级到 2 级', 'Upgrade the house to level 2') },
   { id: 'q_furn',     type: 'furniture', n: 10, reward: { coins: 500, xp: 150 }, name: N('温馨小家', 'Cozy Home'),     desc: N('在房子里摆放 10 件家具', 'Place 10 furniture pieces at home') },
@@ -281,5 +298,9 @@ export const ACHIEVEMENTS = [
   { id: 'ACH_DECOR_100',     name: N('景观设计师', 'Landscaper'),    desc: N('摆放 100 件装饰', 'Place 100 decorations'), stat: 'decor', n: 100 },
   { id: 'ACH_QUESTS_10',     name: N('任务达人', 'Quest Hunter'),    desc: N('完成 10 个任务', 'Complete 10 quests'), stat: 'quests', n: 10 },
   { id: 'ACH_RAIN',          name: N('喜雨', 'Blessed Rain'),        desc: N('在雨天收获作物', 'Harvest during rain'), stat: 'rainHarvest', n: 1 },
+  { id: 'ACH_GIANT',         name: N('天选瓜王', 'Giant Harvest'),   desc: N('收获一株巨型作物', 'Harvest a giant crop'), stat: 'giant', n: 1 },
+  { id: 'ACH_FLY',           name: N('山谷之上', 'Above the Valley'), desc: N('乘热气球升空', 'Fly the hot-air balloon'), stat: 'fly', n: 1 },
+  { id: 'ACH_ORDERS_20',     name: N('村里红人', 'Village Favorite'), desc: N('完成 20 份村民订单', 'Fulfil 20 orders'), stat: 'orders', n: 20 },
+  { id: 'ACH_YEAR',          name: N('四季轮回', 'A Full Year'),     desc: N('经历一整年', 'Live through a full year'), stat: 'years', n: 1 },
   { id: 'ACH_SLEEP',         name: N('一夜好眠', 'Good Night'),      desc: N('在自己的床上睡一觉', 'Sleep in your own bed'), stat: 'sleep', n: 1 },
 ];

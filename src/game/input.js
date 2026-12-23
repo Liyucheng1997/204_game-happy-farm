@@ -6,6 +6,7 @@ import { P } from './state.js';
 import { HALF, cx, cz, idx, inB, toCell, cropStage, treeStage } from './world.js';
 import { clamp, TAU } from '../core/util.js';
 import { GRID, PARCEL } from './data.js';
+import { LAYER_OVER } from '../gfx/sky.js';
 
 export const TOOL_ORDER = ['hand', 'hoe', 'seed', 'can', 'fert', 'clear', 'rod', 'shovel', 'build'];
 
@@ -14,6 +15,7 @@ function heightOf(e) {
   switch (e.kind) {
     case 'crop': case 'flower': return 0.6;
     case 'tree': return 2.6;
+    case 'giant': return 1.8;
     case 'wild': return e.type === 'tree' || e.type === 'pinetree' ? 3 : 0.6;
     case 'house': return 3.2 + e.level * 0.3;
     case 'pond': return 0.1;
@@ -63,6 +65,7 @@ export class Controls {
     if (down) {
       if (this.keys.has(k) && !['arrowup', 'arrowdown'].includes(k)) { /* 重复 */ }
       this.keys.add(k);
+      if (this.ctx.photo?.active) { if (k === 'escape' || k === 'p') this.ctx.photo.exit(); else if (k === 'f12' || k === 'enter') this.ctx.photo.shoot(); if (k === ' ') e.preventDefault(); return; }
       if (!this.enabled) { if (k === 'escape') this.ctx.onEscape?.(); else if (k === 'f12') this.ctx.screenshot?.(); return; }
       if (k >= '1' && k <= '9' && !e.ctrlKey && !e.altKey) this.ctx.selectTool(TOOL_ORDER[+k - 1]);
       else if (k === 'escape') this.ctx.onEscape?.();
@@ -71,6 +74,8 @@ export class Controls {
       else if (k === 'j') this.ctx.ui?.togglePanel('quests');
       else if (k === 'k') this.ctx.ui?.togglePanel('album');
       else if (k === 'f') this.ctx.interactNearest?.();
+      else if (k === 'p') this.ctx.photo?.toggle();
+      else if (k === 'c' && !this.ctx.vehicles?.riding && this.ctx.mode === 'farm') this.ctx.lookUp?.();
       else if (k === ' ') { this.ctx.rig.recenter(); e.preventDefault(); }
       else if (k === 'h' && e.shiftKey) this.ctx.ui?.toggleHud();
       else if (k === 'f12') this.ctx.screenshot?.();
@@ -216,6 +221,8 @@ export class Controls {
 
   pressLeft(e) {
     const ctx = this.ctx;
+    if (ctx.photo?.active || ctx.vehicles?.riding || ctx.rig.lookUp) return;
+    if (ctx.mode === 'farm' && !ctx.build?.active && ctx.clickSpecial?.(this.hover)) return;
     if (ctx.fishing?.active && ['bite', 'reel'].includes(ctx.fishing.phase)) return;
     if (ctx.build?.active) { ctx.build.click(this.hover, e); return; }
     if (ctx.mode === 'house') { ctx.houseMode.pressLeft(this); return; }
@@ -254,7 +261,7 @@ export class Controls {
 
   update(dt) {
     this.pollGamepad();
-    if (!this.enabled) { this.cursor.hide(); this.ctx.ui?.setInfo(null); return; }
+    if (!this.enabled || this.ctx.photo?.active || this.ctx.vehicles?.riding || this.ctx.rig.lookUp) { this.cursor.hide(); this.ctx.ui?.setInfo(null); return; }
     // UI 上方时不拾取
     if (this.mouse.overUI) { this.cursor.hide(); this.ctx.ui?.setInfo(null); return; }
     const ctx = this.ctx;
@@ -300,9 +307,9 @@ function outlineTexture() {
   const s = 128, cv = document.createElement('canvas');
   cv.width = cv.height = s;
   const g = cv.getContext('2d');
-  g.fillStyle = 'rgba(255,255,255,0.28)';
+  g.fillStyle = 'rgba(255,255,255,0.16)';
   g.beginPath(); g.roundRect(8, 8, 112, 112, 20); g.fill();
-  g.strokeStyle = '#fff'; g.lineWidth = 8;
+  g.strokeStyle = '#fff'; g.lineWidth = 5;
   g.beginPath(); g.roundRect(8, 8, 112, 112, 20); g.stroke();
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -319,6 +326,7 @@ export class Cursor {
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 6;
+    this.mesh.layers.set(LAYER_OVER);
     scene.add(this.mesh);
     this.t = 0;
     this._m = new THREE.Matrix4();
@@ -326,6 +334,7 @@ export class Cursor {
     this.animalRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
     this.animalRing.visible = false;
     this.animalRing.renderOrder = 6;
+    this.animalRing.layers.set(LAYER_OVER);
     scene.add(this.animalRing);
     this.animal = null;
   }
@@ -346,7 +355,7 @@ export class Cursor {
       if (c.buy) _c.setRGB(...(c.ok ? [1, 0.85, 0.3] : [0.7, 0.7, 0.7]));
       else if (c.inb === false) _c.setRGB(0.5, 0.5, 0.5);
       else if (c.ok) _c.setRGB(0.5, 1, 0.55);
-      else _c.setRGB(1, 1, 1);
+      else _c.setRGB(0.42, 0.44, 0.40);
       this.mesh.setColorAt(n, _c);
       n++;
     }

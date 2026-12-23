@@ -5,6 +5,7 @@
 import { Model, mix, shade } from '../gfx/builder.js';
 import { registerModels } from '../gfx/instances.js';
 import { mulberry32, TAU } from '../core/util.js';
+import { GIANT } from '../game/data.js';
 
 export const GREEN = { dark: 0x3a8437, mid: 0x55a343, light: 0x7bc055, lime: 0x9ad35e, blue: 0x4a9a78, olive: 0x6f9a3a };
 
@@ -425,6 +426,13 @@ export function buildCrop(id, stage) {
   return m;
 }
 
+/* 巨型作物:单株成熟模型放大,叶片也跟着变大 */
+registerModels('giant', (id) => {
+  const one = new Model(), m = new Model();
+  builders[id](one, 3);
+  m.addModel(one, { s: GIANT[id] || 3.5 });
+  return { model: m, mat: 'bush2' };
+});
 registerModels('crop', (id, stage) => ({ model: buildCrop(id, +stage), mat: 'crop' }));
 
 /* 把单株模型按布局复制成一丛 */

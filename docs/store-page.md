@@ -4,8 +4,8 @@
 Farming Sim · Cute · Relaxing · Casual · Building · Life Sim · Singleplayer · 3D · Colorful · Family Friendly · Crafting · Indie
 
 ## 简短描述(≤300 字符)
-**中文**:在你自己的 3D 农场里种植作物与花卉、栽培果树、饲养动物、挖池塘养鱼钓鱼、不断开垦新土地,还能亲手装修你的小屋。昼夜与天气变化,治愈又自由。
-**English**: Grow crops, flowers and orchards, raise animals, dig ponds and go fishing, keep expanding your land, and decorate your very own house — in a cozy 3D farm with day/night cycles and changing weather.
+**中文**:在你自己的 3D 农场里种植作物与花卉、栽培果树、饲养动物、挖池塘养鱼钓鱼、不断开垦新土地,还能亲手装修你的小屋。四季流转,开拖拉机犁地,乘热气球看山谷,冬夜抬头就是极光。
+**English**: Grow crops, flowers and orchards, raise animals, dig ponds and go fishing, keep expanding your land, and decorate your very own house — in a cozy 3D farm through four seasons. Drive a tractor, fly a balloon, and watch the aurora on winter nights.
 
 ## 关于这款游戏(详细介绍)
 
@@ -30,8 +30,17 @@ Farming Sim · Cute · Relaxing · Casual · Building · Life Sim · Singleplaye
 **🎨 建造与装饰**
 60 多种建筑与装饰:谷仓、风车、温室、凉亭、喷泉、秋千、篝火、自动洒水器、蜂箱……自动连接的围栏、8 种道路,把农场布置成你想要的样子。
 
-**🌦️ 活的世界**
-昼夜更替、月光与萤火虫、晴阴雨天气(下雨天作物自动浇水)、飘动的蝴蝶、随风摇摆的草木。
+**🍁 四季流转**
+季节像波浪一样从你脚下荡开。春天满树繁花,秋天漫山金黄,冬天积雪压枝、池塘结冰。每季最后一晚,村里放天灯或烟花。
+
+**🚜 拖拉机与热气球**
+选好工具,开着拖拉机一路犁过去;或者乘热气球升空,去看村庄、灯塔和湖上的帆船。
+
+**💌 来访的村民**
+面包师、画家、小学生……他们会来你的农场串门、聊天、下订单。
+
+**📷 拍照模式**
+随手调对焦、虚化、时间、季节和滤镜,把农场拍成明信片。
 
 **✨ 全部由代码生成**
 游戏中的每一个 3D 模型、纹理、特效与音乐音效,均由程序实时生成。

@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { getDef } from '../gfx/instances.js';
 import { MAT, glowMat } from '../gfx/materials.js';
+import { leafMat } from '../gfx/foliage.js';
+import { neutralWorld } from '../gfx/shading.js';
 import { AnimalRig } from '../models/animals.js';
 import { FishRig } from '../models/fish.js';
 
@@ -31,8 +33,8 @@ function setup() {
 function modelObject(key) {
   const def = getDef(key);
   const g = new THREE.Group();
-  const m = new THREE.Mesh(def.geo, MAT[def.mat]());
-  g.add(m);
+  if (def.geo.attributes.position) g.add(new THREE.Mesh(def.geo, MAT[def.mat]()));
+  if (def.leaf) g.add(new THREE.Mesh(def.leaf, leafMat()));
   if (def.glow) g.add(new THREE.Mesh(def.glow, new THREE.MeshBasicMaterial({ vertexColors: true })));
   return g;
 }
@@ -58,7 +60,7 @@ function snapshot(obj, { yaw = 0.75, pitch = 0.5, roll = 0, pad = 1.08, offY = 0
   camera.near = Math.max(0.05, dist - r * 2);
   camera.far = dist + r * 3;
   camera.updateProjectionMatrix();
-  renderer.render(scene, camera);
+  neutralWorld(() => renderer.render(scene, camera));
   const url = renderer.domElement.toDataURL('image/png');
   holder.clear();
   return url;
@@ -129,6 +131,8 @@ export const Icons = {
     cache.set(key, url);
     return url;
   },
+  /* 需要时才构建对象 */
+  lazy(key, make, opts) { return cache.has(key) ? cache.get(key) : this.obj(key, make(), opts); },
   clear() { cache.clear(); },
   /* 宣传图用:任意尺寸渲染(不缓存) */
   big(key, opts = {}) { return snapshot(modelObject(key), opts); },

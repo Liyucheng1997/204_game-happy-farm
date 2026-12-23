@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {
   CROPS, FLOWERS, TREES, WILD, DECOR, PONDS, GRID, PARCEL, PARCELS_N, HOME_PARCEL, PARCEL_MAP,
-  WET_TIME, FERT_COST, HOUSE_LEVELS, parcelCost, parcelLevel,
+  WET_TIME, FERT_COST, HOUSE_LEVELS, parcelCost, parcelLevel, GIANT, SEASON_GROW, SEASON_SELL,
 } from './data.js';
 import { P, events } from './state.js';
 import { mulberry32, hash2, rnd, chance, clamp, lerp, TAU, easeOutBack, easeOutCubic, pick } from '../core/util.js';
@@ -55,6 +55,10 @@ const WILD_MODEL = {
   pinetree: (e) => ['tree:pine:2', 1.35 + (e.variant % 3) * 0.06],
 };
 const WILD_BLOCKS = { bush: true, rock: true, boulder: true, stump: true, log: true, mushroom: false, fern: false, flowers: false, tree: true, pinetree: true };
+
+/* 路面底色(sRGB)与占多格但脚下仍长草的物件 */
+const PAINT = { path_dirt: [150, 112, 72], path_gravel: [142, 140, 138], path_sand: [226, 204, 150], path_cobble: [112, 104, 94], path_wood: [96, 72, 48], path_stone: [128, 124, 118], path_brick: [122, 88, 70] };
+const OPEN_DECOR = { bench: 1, swing: 1, tent: 1, picnic: 1, parasol: 1, rockery: 1 };
 
 let _uid = 1;
 
@@ -633,7 +637,7 @@ export class World {
       if (cropStage(e) < 3) return { ok: false, silent: true };
       const def = e.kind === 'crop' ? CROPS[e.type] : FLOWERS[e.type];
       const golden = Math.random() < 0.04;
-      const coins = def.sell * (golden ? 3 : 1);
+      const coins = def.sell * (golden ? 3 : 1) * (this.inSeason(e) ? SEASON_SELL : 1);
       P.addCoins(coins, [x, 0.9, z]);
       P.addXp(def.xp * (golden ? 2 : 1), [x, 1.2, z]);
       fx.coins(x, 0.5, z, golden ? 10 : 4);
@@ -642,7 +646,7 @@ export class World {
       this.ctx.audio?.sfx(golden ? 'golden' : 'harvest');
       P.bump('harvest');
       if (e.kind === 'crop') P.discover('crop', e.type); else P.discover('flower', e.type);
-      if (this.ctx.sky?.weather === 'rain') P.bump('rainHarvest');
+      if (this.ctx.sky?.rain > 0.4) P.bump('rainHarvest');
       if (def.regrow) {
         e.age = def.grow - def.regrow;
         e.fert = false;
@@ -653,6 +657,21 @@ export class World {
       }
       this.dirtyEntities = true;
       this.dirtyGround = true;
+      return { ok: true };
+    }
+    if (e.kind === 'giant') {
+      const def = CROPS[e.type];
+      P.addCoins(def.sell * 9 * 2.2, [x, 2.4, z]); P.addXp(def.xp * 14, [x, 2.8, z]);
+      fx.coins(x, 1.2, z, 40); fx.confetti(x, 1.6, z, 90); fx.leaves(x, 1.0, z, 0x8ad058, 30); fx.chips(x, 0.8, z, parseInt(def.color.slice(1), 16), 26, 0.14);
+      this.ctx.rig.shake = 0.6; this.ctx.audio?.sfx('golden'); this.ctx.audio?.sfx('levelup');
+      this.removeEntity(e);
+      P.bump('giant'); P.bump('harvest', 9); for (let k = 0; k < 9; k++) P.discover('crop', e.type);
+      return { ok: true };
+    }
+    if (e.kind === 'decor' && e.type === 'firework') {
+      const fs = this.ctx.seasons.fest; let k = 0;
+      const go = () => { fs.launch(x + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), rnd(11, 17)); if (++k < 7) setTimeout(go, 260 + Math.random() * 300); };
+      go(); e._cd = 5; P.bump('firework');
       return { ok: true };
     }
     if (e.kind === 'tree') {
@@ -751,10 +770,39 @@ export class World {
     return { ok: false, silent: true };
   }
 
+  /* 当季?(温室 4 格内全年当季) */
+  inSeason(e) {
+    const def = (e.kind === 'flower' ? FLOWERS : CROPS)[e.type];
+    if (def.season?.includes(this.ctx.seasons?.name)) return true;
+    if (this._gh) for (const g of this._gh) { const [x, z] = this.center(g); if (Math.max(Math.abs(cx(e.x) - x) - 2, Math.abs(cz(e.z) - z) - 1.5) <= 4) return true; }
+    return false;
+  }
+  /* 3×3 同种作物全部成熟 → 有几率合体成巨型作物 */
+  tryGiant(e, p = P.stats.giantGrown ? 0.012 : 0.35) {
+    if (!GIANT[e.type] || !chance(p)) return null;
+    for (let b = -2; b <= 0; b++) for (let a = -2; a <= 0; a++) {
+      const list = [];
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const f = this.entityAt(e.x + a + i, e.z + b + j); if (f && f.kind === 'crop' && f.type === e.type && cropStage(f) >= 3) list.push(f); }
+      if (list.length === 9) return this.makeGiant(e.type, e.x + a, e.z + b);
+    }
+    return null;
+  }
+  makeGiant(type, x, z) {
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const f = this.entityAt(x + i, z + j); if (f) this.removeEntity(f); }
+    const g = this.addEntity({ kind: 'giant', type, x, z, w: 3, d: 3, rot: 0 });
+    const [gx, gz] = this.center(g), fx = this.ctx.fx;
+    fx.ring(gx, 0.2, gz, 0xffe680, 36, 5); fx.sparkle(gx, 1, gz, 0xffe680, 40, 1.6); fx.dust(gx, gz, 24, 0x9a7248);
+    if (!P.silent) { this.ctx.rig.shake = 0.5; this.ctx.audio?.sfx('giant'); }
+    if (!P.silent) { P.bump('giantGrown'); events.emit('giant', type, gx, gz); }
+    return g;
+  }
+
   /* ---------------- 模拟 ---------------- */
   update(dt) {
     this.time += dt;
-    const raining = this.ctx.sky?.weather === 'rain' && this.ctx.sky.rain > 0.5;
+    const raining = this.ctx.sky && Math.max(this.ctx.sky.rain, this.ctx.sky.snow) > 0.5;
+    this._ghT = (this._ghT || 0) - dt;
+    if (this._ghT <= 0) { this._ghT = 3; this._gh = [...this.entities.values()].filter((e) => e.kind === 'decor' && e.type === 'greenhouse'); }
     // 湿度衰减
     let wetChanged = false;
     for (let n = 0; n < this.wet.length; n++) {
@@ -786,7 +834,7 @@ export class World {
           const def = e.kind === 'crop' ? CROPS[e.type] : FLOWERS[e.type];
           if (e.age < def.grow && this.wet[idx(e.x, e.z)] > 0) {
             const before = cropStage(e);
-            e.age = Math.min(def.grow, e.age + dt * (e.fert ? 1.7 : 1));
+            e.age = Math.min(def.grow, e.age + dt * (e.fert ? 1.7 : 1) * (this.inSeason(e) ? SEASON_GROW : 1));
             const after = cropStage(e);
             if (after !== before) this.onStage(e, after);
             else if (Math.floor(e.age / 2) !== Math.floor((e.age - dt) / 2)) this.dirtyEntities = true;   // 连续缓慢长大
@@ -813,9 +861,11 @@ export class World {
         }
         default:
       }
+      if (e._cd > 0) e._cd -= dt;
       if (e._pop < 1) { e._pop = Math.min(1, e._pop + dt * 3); this.dirtyEntities = true; }
       if (e._shake > 0) { e._shake -= dt; this.dirtyEntities = true; }
     }
+    if (this._gq) { const e = this._gq; this._gq = null; if (this.entities.has(e.id)) this.tryGiant(e); }
     if (wetChanged) this.dirtyGround = true;
     this.hasAnimDecor = this.hasAnimDecor ?? true;
   }
@@ -843,6 +893,7 @@ export class World {
     const [x, z] = this.center(e);
     this.ctx.fx.sparkle(x, e.kind === 'tree' ? 1.2 : 0.5, z, stage === 3 ? 0xffe680 : 0xc8ffb0, stage === 3 ? 8 : 4, 0.4);
     if (stage === 3 && e.kind !== 'tree') this.ctx.audio?.sfx('ripe', 0.6);
+    if (stage === 3 && e.kind === 'crop') this._gq = e;
     events.emit('stage', e, stage);
   }
 
@@ -858,26 +909,45 @@ export class World {
       const t = _tint.setRGB(w > 0 ? 0.62 + (w < 20 ? 0.38 * (1 - w / 20) : 0) : 1, w > 0 ? 0.58 + (w < 20 ? 0.42 * (1 - w / 20) : 0) : 1, w > 0 ? 0.6 + (w < 20 ? 0.4 * (1 - w / 20) : 0) : 1);
       layer.place('ground:soil', cx(i), 0, cz(j), 0, 1, 1, 1, t);
     }
-    // 地面装饰
+    // 地面装饰:泥/沙/碎石/草坪由地形着色器涂出(边缘自然),这里只放石子和铺装
     for (let n = 0; n < this.floor.length; n++) {
       if (!this.floor[n]) continue;
       const i = n % GRID, j = Math.floor(n / GRID);
       const id = this.floorIds[this.floor[n]];
+      if (id === 'path_lawn') continue;
       const ry = Math.floor(hash2(i, j, 4) * 4) * (Math.PI / 2);
-      layer.place('floor:' + id, cx(i), 0, cz(j), id === 'path_lawn' ? 0 : ry);
+      layer.place('floor:' + id, cx(i), 0, cz(j), ry);
     }
-    // 草丛
+    // 野花(草叶本身由 gfx/grass.js 画)
     for (const t of this.tufts) {
       const n = idx(t.i, t.j);
-      if (this.occ[n] || this.soil[n] || this.floor[n]) continue;
-      const e = t.v;
-      layer.place('grass:' + e, t.x, 0, t.z, t.r, t.s, t.s * (this.owned[n] ? 1 : 1.25), t.s);
+      if (t.v !== 3 || this.occ[n] || this.soil[n] || this.floor[n]) continue;
+      layer.place('grass:3', t.x, 0, t.z, t.r, t.s * 1.25, t.s * 1.35, t.s * 1.25);
     }
+    this.paintGround();
     // 边界绳栏、待售牌
     for (const b of this.borderPosts) layer.place('border:' + b.mask, b.x, 0, b.z);
     for (const s of this.signs) layer.place('misc:forsale', s.x, 0, s.z, s.ry);
     layer.end();
     this.dirtyGround = false;
+  }
+  /* 把耕地 / 湿润 / 路面 / 草长写进地形遮罩 */
+  paintGround() {
+    const ter = this.ctx.terrain, M = ter.maskTex.image.data, C = ter.paintTex.image.data;
+    for (let n = 0; n < GRID * GRID; n++) {
+      const i = n % GRID, j = Math.floor(n / GRID), k = n * 4;
+      const e = this.occ[n] ? this.entities.get(this.occ[n]) : null;
+      const fid = this.floor[n] ? this.floorIds[this.floor[n]] : null;
+      const w = this.wet[n];
+      let grass = this.owned[n] ? 0.55 : 0.92;
+      if (this.soil[n]) grass = 0;
+      else if (fid) grass = fid === 'path_lawn' ? 0.30 : 0;
+      else if (e) grass = e.kind === 'house' ? 0 : e.kind === 'pond' ? 0.62 : e.kind === 'decor' ? ((e.w * e.d > 1 && !OPEN_DECOR[e.type]) ? 0 : 0.34) : e.kind === 'crop' || e.kind === 'flower' ? 0.3 : grass * 0.9;
+      M[k] = this.soil[n] ? 255 : 0; M[k + 1] = this.soil[n] && w > 0 ? 255 * Math.min(1, w / 20) : 0; M[k + 2] = 0; M[k + 3] = grass * 255;
+      const pc = fid ? PAINT[fid] : null;
+      if (pc) { C[k] = pc[0]; C[k + 1] = pc[1]; C[k + 2] = pc[2]; C[k + 3] = 255; } else C[k] = C[k + 1] = C[k + 2] = C[k + 3] = 0;
+    }
+    ter.maskTex.needsUpdate = ter.paintTex.needsUpdate = true;
   }
   entityKey(e) {
     switch (e.kind) {
@@ -892,6 +962,7 @@ export class World {
         return `decor:${e.type}`;
       }
       case 'pond': return `pondrim:${e.w}:${e.d}`;
+      case 'giant': return `giant:${e.type}`;
       case 'house': return `house:${e.level}:${P.houseStyle.wall}:${P.houseStyle.roof}`;
       default: return null;
     }
@@ -912,6 +983,7 @@ export class World {
         s = lerp(0.8, 1.04, stageProgress(e.age / def.grow, 'tree'));
         if (treeStage(e) >= 2) s = 1;
         ry = (e.id * 2.399) % TAU;
+      } else if (e.kind === 'giant') { ry = (e.id * 2.399) % TAU; s = 1 + Math.sin(this.time * 1.6) * 0.008;
       } else if (e.kind === 'wild') {
         s = WILD_MODEL[e.type]?.(e)[1] || 1;
         ry = (e.id * 2.399) % TAU;
@@ -975,7 +1047,7 @@ export class World {
       } else if ((e.kind === 'crop' || e.kind === 'flower') && cropStage(e) >= 3 && Math.random() < dt * 0.35) {
         const [x, z] = this.center(e);
         fx.sparkle(x + (Math.random() - 0.5) * 0.5, 0.4 + Math.random() * 0.5, z + (Math.random() - 0.5) * 0.5, 0xfff0a0, 1, 0.05);
-      } else if (e.kind === 'tree' && e.type === 'sakura' && treeStage(e) >= 2 && Math.random() < dt * 1.2) {
+      } else if (e.kind === 'tree' && e.type === 'sakura' && this.ctx.seasons?.name === 'spring' && treeStage(e) >= 2 && Math.random() < dt * 1.2) {
         const [x, z] = this.center(e);
         fx.petals(x, 1.6, z);
       }
@@ -994,7 +1066,8 @@ export class World {
         const st = cropStage(e);
         if (st >= 3) crops.push([k, 'ready', x, 1.1, z, dist < 13 ? 0.4 : 0.5]);
         else if (near && this.wet[idx(e.x, e.z)] <= 0) crops.push([k, 'water', x, 0.85, z, dist < 13 ? 0.34 : 0.42]);
-      } else if (e.kind === 'tree' && treeStage(e) >= 3) bubbles.show(k, 'ready', x, 2.6, z, 0.6);
+      } else if (e.kind === 'giant') bubbles.show(k, 'ready', x, 3.2, z, 0.9);
+      else if (e.kind === 'tree' && treeStage(e) >= 3) bubbles.show(k, 'ready', x, 2.6, z, 0.6);
       else if (e.kind === 'decor' && e.type === 'beehive' && (e.timer || 0) >= DECOR.beehive.product.time) bubbles.show(k, 'honey', x, 1.2, z, 0.55);
       else if (e.kind === 'decor' && e.type === 'mailbox' && e.day !== this.ctx.dayCount) bubbles.show(k, 'exclaim', x, 1.25, z, 0.5);
     }

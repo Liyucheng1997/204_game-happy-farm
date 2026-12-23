@@ -13,6 +13,10 @@ import { Panels } from './panels.js';
 import { TitleUI } from './title.js';
 import { BuildMode } from './build.js';
 import './strings.js';
+import './strings2.js';
+import { Farmer } from '../models/character.js';
+import { VILLAGERS, orderInfo, orderProgress } from '../game/visitors.js';
+import { SEASONS } from '../game/seasons.js';
 
 const TOOL_ICON = { hand: null, hoe: 'hoe', seed: 'seed', can: 'can', fert: 'fert', clear: 'axe', rod: 'rod', shovel: 'shovel', build: 'hammer' };
 
@@ -57,6 +61,7 @@ export class UI {
             <div class="coins">${icon('coin')}<b id="coin-num">0</b></div>
           </div>
         </div>
+        <div class="orders" id="orders"></div>
       </div>
       <div class="hud-tc"><div class="time-pill" id="time-pill"></div></div>
       <div class="hud-tr" id="hud-tr"></div>
@@ -66,6 +71,7 @@ export class UI {
       </div>
       <div class="hud-bl" id="hud-bl"></div>
       <div class="hud-br"><div class="minimap" id="minimap"></div></div>
+      <div class="prompt hidden" id="prompt"></div>
       <div class="hint hidden" id="hint"></div>
       <div class="fps hidden" id="fps"></div>`;
     this.root.appendChild(hud);
@@ -87,6 +93,7 @@ export class UI {
     this.btnShop = mk('shop', 'shop', 'T', t('ui.shop'), () => this.togglePanel('shop'));
     this.btnQuest = mk('quests', 'scroll', 'J', t('ui.quests'), () => this.togglePanel('quests'));
     this.btnAlbum = mk('album', 'book', 'K', t('ui.album'), () => this.togglePanel('album'));
+    this.btnPhoto = mk('photo', 'camera', 'P', t('photo.open'), () => this.game.photo.enter());
     this.btnMenu = mk('menu', 'gear', 'Esc', t('ui.menu'), () => this.togglePanel('pause'));
     this.questBadge = el('span', 'badge-dot hidden'); this.btnQuest.appendChild(this.questBadge);
 
@@ -162,7 +169,7 @@ export class UI {
       const locked = P.level < d.level, poor = !locked && P.coins < d.cost;
       const sel = P.selected.seed.kind === this.seedTab && P.selected.seed.id === id;
       html += `<div class="seed ${locked ? 'locked' : ''} ${poor ? 'poor' : ''} ${sel ? 'sel' : ''}" data-id="${id}" data-lv="${t('lv', d.level)}">
-        <img alt="" src="${this.seedIcon(this.seedTab, id)}"><div class="n">${nm(d.name)}</div>
+        ${!locked && d.season?.includes(this.game.seasons.name) ? `<span class="sea">${icon(this.game.seasons.name)}</span>` : ''}<img alt="" src="${this.seedIcon(this.seedTab, id)}"><div class="n">${nm(d.name)}</div>
         <div class="c">${icon('coin')}${fmtNum(d.cost)}</div></div>`;
     }
     bar.innerHTML = html + '</div>';
@@ -184,12 +191,14 @@ export class UI {
     const grow = d.grow >= 60 ? `${Math.round(d.grow / 6) / 10} ${t('min')}` : `${d.grow} ${t('sec')}`;
     let s = `<b>${nm(d.name)}</b>`;
     if (d.ornamental) return s + `${t('tip.ornamental')}<div class="dim">${t('tip.growTime')}: ${grow}</div>`;
+    if (d.season) s += `<div class="${d.season.includes(this.game.seasons.name) ? 'sea-in' : 'dim'}">${d.season.includes(this.game.seasons.name) ? t('season.in') : t('season.off', d.season.map((x) => t('season.' + x)).join(' / '))}</div>`;
     s += `${t('tip.sell')}: ${fmtNum(d.sell)} · XP ${d.xp}<div class="dim">${t('tip.growTime')}: ${grow}${d.regrow ? ` · ${t('tip.regrow')}` : ''}${kind === 'tree' ? ` · ${t('tip.fruitEvery', Math.round(d.fruit / 60 * 10) / 10)}` : ''}</div>`;
     return s;
   }
 
   /* 任务追踪 */
   renderQuestTrack() {
+    this.qTrack.classList.toggle('hidden', !!this.game.sandbox);
     const q = P.activeQuests()[0];
     if (!q) { this.qTrack.innerHTML = `<h4>${icon('scroll')} ${t('ui.quests')}</h4><div class="qn">${t('quest.allDone')}</div>`; this.qTrack.classList.remove('ready'); return; }
     const v = Math.min(q.n, P.questValue(q));
@@ -206,6 +215,60 @@ export class UI {
     const readyCount = P.activeQuests().filter((x) => P.questValue(x) >= x.n).length;
     this.questBadge.classList.toggle('hidden', !readyCount);
     this.questBadge.textContent = readyCount;
+  }
+
+  /* ---------------- 村民对话 ---------------- */
+  portrait(id) {
+    return Icons.lazy('vil:' + id, () => {
+      const f = new Farmer(VILLAGERS[id].look), h = f.head;
+      f.body.remove(h); h.position.set(0, 0, 0); h.rotation.set(0.04, 0, 0);
+      return h;
+    }, { yaw: 0.32, pitch: 0.06, pad: 0.66 });
+  }
+  hearts(n) { return `<span class="hearts">${[0, 1, 2, 3, 4].map((i) => `<i class="${n >= (i + 1) * 2 ? 'on' : n > i * 2 ? 'half' : ''}">${ICON.heart}</i>`).join('')}</span>`; }
+  dialog(o) {
+    this.dialogEl?.remove();
+    const g = this.game, d = (this.dialogEl = el('div', 'dialog'));
+    const info = o.req ? orderInfo(o.req) : null;
+    d.innerHTML = `<div class="dg-face"><img alt="" src="${this.portrait(o.v.id)}"></div><div class="dg-body">
+      <div class="dg-name">${nm(o.name)}${this.hearts(o.hearts)}</div><div class="dg-text"></div>
+      ${o.req ? `<div class="dg-req"><img alt="" src="${info.icon}"><b>${nm(info.name)} ×${o.req.n}</b><span class="sp"></span><span class="dg-rw">${t('dialog.reward')} ${icon('coin')}${fmtNum(o.req.reward)} ${icon('star')}${o.req.xp}</span></div>` : ''}
+      <div class="dg-btns"></div></div>`;
+    const text = nm(o.hi) + ' ' + (o.ask ? nm(o.ask).replace('{0}', o.req.n).replace('{1}', nm(info.name)) : t('dialog.noreq'));
+    const tx = d.querySelector('.dg-text'); let i = 0;
+    const type = setInterval(() => { i += 1; tx.textContent = text.slice(0, i); if (i >= text.length) clearInterval(type); }, getLangSpeed());
+    tx.addEventListener('click', () => { i = text.length; });
+    document.body.classList.add('talking');
+    const close = () => { document.body.classList.remove('talking'); clearInterval(type); d.classList.add('out'); setTimeout(() => d.remove(), 220); if (this.dialogEl === d) this.dialogEl = null; g.player.frozen = false; g.controls.enabled = g.state === 'play'; o.onClose?.(); };
+    this.dialogClose = close;
+    const bs = d.querySelector('.dg-btns'), add = (l, c, fn) => { const b = el('button', 'btn ' + c, l); b.addEventListener('click', () => { g.audio.sfx('click'); fn(); }); bs.appendChild(b); };
+    if (o.req) { add(t('dialog.accept'), '', () => { o.onAccept(); close(); this.toast(t('order.new', nm(o.name)), 'good'); }); add(t('dialog.later'), 'ghost', close); } else add(t('dialog.bye'), 'ghost', close);
+    g.controls.enabled = false; g.controls.keys.clear(); g.player.frozen = true;
+    document.body.appendChild(d);
+  }
+  renderOrders() {
+    const box = $('#orders', this.hud);
+    box.innerHTML = P.orders.map((o) => { const f = orderInfo(o), v = orderProgress(o); return `<div class="order"><img class="who" alt="" src="${this.portrait(o.who)}"><img class="what" alt="" src="${f.icon}"><div class="om"><b>${nm(f.name)}</b><div class="qbar"><i style="width:${(v / o.n) * 100}%"></i></div></div><span>${v}/${o.n}</span></div>`; }).join('');
+  }
+  /* 靠近载具 / 村民时的按键提示 */
+  updatePrompt() {
+    const g = this.game, p = $('#prompt', this.hud); let html = '';
+    const K = (k, l) => `<span><kbd>${k}</kbd>${l}</span>`;
+    if (g.mode === 'farm' && !this.modalOpen && !this.dialogEl) {
+      const r = g.vehicles.riding;
+      if (r) html = K('F', t(r.id === 'balloon' && r.y > 0.3 ? 'prompt.land' : 'prompt.exit'));
+      else if (g.vehicles.near && !(g.visitors.near && dist(g.visitors.near, g.player) < dist(g.vehicles.list[g.vehicles.near], g.player))) html = K('F', t('prompt.' + g.vehicles.near));
+      else if (g.visitors.near) html = K('F', t('prompt.talk', nm(VILLAGERS[g.visitors.near.id].name)));
+      if (!r && (g.rig.lookUp || g.seasons.fest.kind || (g.sky.night > 0.7 && g.sky.aurora > 0.5 && g.sky.cloudy < 0.5) || g.sky.rainbow > 0.35)) html += K('C', t(g.rig.lookUp ? 'prompt.back' : 'prompt.sky'));
+    }
+    if (html !== this._ph) { this._ph = html; p.innerHTML = html; p.classList.toggle('hidden', !html); }
+  }
+  /* 大横幅:换季 / 节日 / 巨型作物 */
+  bigBanner(title, sub, ic, cls = '') {
+    document.querySelectorAll('.season-banner').forEach((x) => x.remove());
+    const b = el('div', 'season-banner ' + cls, `<div class="sb-ic">${icon(ic)}</div><div class="sb-t">${title}</div><div class="sb-s">${sub}</div>`);
+    document.body.appendChild(b);
+    setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 900); }, 4600);
   }
 
   /* 小地图 */
@@ -317,6 +380,7 @@ export class UI {
     setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 600); }, 3600);
   }
   achToast(a) {
+    if (this.game.sandbox) return;      // 样板农场不算成就
     const d = el('div', 'ach-toast');
     d.innerHTML = `<div class="tr">${icon('trophy')}</div><div><small>${t('ach.unlocked')}</small><b>${nm(a.name)}</b><div class="d">${nm(a.desc)}</div></div>`;
     document.body.appendChild(d);
@@ -398,6 +462,7 @@ export class UI {
       const nmz = { bush: 'wild.bush', rock: 'wild.rock', boulder: 'wild.boulder', stump: 'wild.stump', log: 'wild.log', mushroom: 'wild.mushroom', fern: 'wild.fern', flowers: 'wild.flowers', tree: 'wild.tree', pinetree: 'wild.tree' }[e.type];
       return `<b>${t(nmz || 'wild.bush')}</b><div class="dim">${t('info.clearHint')}</div>`;
     }
+    if (e.kind === 'giant') return `<b>${t('giant.t', nm(CROPS[e.type].name))}</b><div class="good">${t('info.ripe')}</div>`;
     if (e.kind === 'house') return `<b>${t('house.level', e.level)}</b><div class="dim">${t('info.enterHint')}</div>`;
     return null;
   }
@@ -461,6 +526,7 @@ export class UI {
   closeTop() { const m = this.modalStack[this.modalStack.length - 1]; if (m) m.close(); return !!m; }
   closeAll() { while (this.modalStack.length) this.modalStack[this.modalStack.length - 1].close(); }
   togglePanel(name) {
+    if (this.dialogEl) this.dialogClose();
     const top = this.modalStack[this.modalStack.length - 1];
     if (top && top.id === name) { top.close(); return; }
     if (this.game.state !== 'play' || this.game.mode === 'title') return;
@@ -469,6 +535,7 @@ export class UI {
   }
   openParcel(px, pz) { this.panels.openParcel(px, pz); }
   handleEscape() {
+    if (this.dialogEl) { this.dialogClose(); return true; }
     if (this.game.fishing?.active) { this.game.fishing.cancel(); return true; }
     if (this.closeTop()) return true;
     if (this.build.active) { this.build.cancel(); return true; }
@@ -506,6 +573,11 @@ export class UI {
     });
     events.on('golden', () => this.toast(t('toast.golden'), 'good', 2500));
     events.on('newDay', (d) => this.updateClock(true));
+    events.on('season', (s, quiet) => { if (this.game.state === 'play' && !quiet && !this.game.photo.active) this.bigBanner(t(`season.${s}.t`), t(`season.${s}.d`), s, s); this.updateClock(true); if (this.game.tool === 'seed') this.renderSeedbar(); });
+    events.on('festival', (k) => this.bigBanner(t('fest.' + k), t('fest.d'), 'sparkle', 'fest'));
+    events.on('giant', (id) => this.bigBanner(t('giant.t', nm(CROPS[id].name)), t('giant.d'), 'star', 'fest'));
+    events.on('orders', () => this.renderOrders());
+    events.on('orderDone', (o, up) => { const n = nm(VILLAGERS[o.who].name); this.toast(t('order.done', n) + ` +${fmtNum(o.reward)}`, 'good', 3600); if (up) this.toast(t('order.heart', n), 'good', 3600); });
     events.on('parcelBought', () => this.drawMinimap());
   }
   updateHintForTool(tool) {
@@ -527,6 +599,9 @@ export class UI {
     this.renderQuestTrack();
     this.renderSeedbar();
     for (const id of TOOL_ORDER) this.slots[id].classList.toggle('sel', id === this.game.tool);
+    this.renderOrders();
+    $('#tour-season')?.remove();
+    if (this.game.sandbox) { const b = el('button', 'btn ghost sm', `${icon('sparkle')} ${t('tour.season')}`); b.id = 'tour-season'; b.addEventListener('click', () => { this.game.audio.sfx('click'); this.game.nextSeason(); }); $('.hud-tc', this.hud).appendChild(b); }
   }
   onGameStart(fresh) {
     this.title.hide();
@@ -575,6 +650,7 @@ export class UI {
       f.d.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%) scale(${sc})`;
       f.d.style.opacity = k > 0.7 ? (1 - k) / 0.3 : 1;
     }
+    this.updatePrompt();
     this.clockT -= dt;
     if (this.clockT <= 0) { this.clockT = 0.4; this.updateClock(); }
     this.mapT -= dt;
@@ -591,9 +667,11 @@ export class UI {
     const h = sky.t * 24;
     const hh = Math.floor(h), mm = Math.floor((h - hh) * 60 / 10) * 10;
     const w = sky.weather;
-    const ic = sky.night > 0.5 ? 'moon' : w === 'rain' ? 'rain' : w === 'cloudy' ? 'cloud' : 'sun';
-    this.elTime.innerHTML = `${icon(ic)}<span>${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</span><span class="day">${t('day', this.game.dayCount)}</span>`;
+    const ic = w === 'rain' ? 'rain' : w === 'storm' ? 'storm' : w === 'snow' ? 'snow' : sky.night > 0.5 ? 'moon' : w === 'cloudy' ? 'cloud' : 'sun', S = this.game.seasons;
+    this.elTime.innerHTML = `${icon(ic)}<span>${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}</span><span class="day s-${S.name}">${icon(S.name)}${t('season.dayof', t('season.' + S.name), S.dayOf)}</span>`;
   }
 }
 const _v = new THREE.Vector3();
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const getLangSpeed = () => (document.documentElement.lang === 'en' ? 14 : 34);
 function fmtTimeShort(sec) { sec = Math.max(0, Math.ceil(sec)); return sec >= 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${sec}s`; }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { getDef } from '../src/gfx/instances.js';
 import { MAT, U } from '../src/gfx/materials.js';
+import { leafMat } from '../src/gfx/foliage.js';
 import '../src/models/crops.js';
 import '../src/models/plants.js';
 import '../src/models/tools.js';
@@ -66,6 +67,7 @@ function addModel(key, x, z, scale = 1, ry = 0) {
   m.rotation.y = ry;
   m.castShadow = m.receiveShadow = true;
   stage.add(m);
+  if (def.leaf) m.add(new THREE.Mesh(def.leaf, leafMat()));
   if (def.glow) {
     const g = new THREE.Mesh(def.glow, new THREE.MeshBasicMaterial({ vertexColors: true }));
     g.position.copy(m.position); g.scale.copy(m.scale); g.rotation.copy(m.rotation);
